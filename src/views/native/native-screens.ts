@@ -13,6 +13,7 @@ import { formatAirsIn, formatRemaining } from "@/components/continue-card";
 import { useContextMenu } from "@/lib/context-menu";
 import { useOnboarding } from "@/lib/onboarding";
 import { rpdbPoster } from "@/lib/providers/rpdb";
+import { externalToKitsu, kitsuToImdb } from "@/lib/providers/anime-mapping";
 import { useSearch } from "@/lib/search-context";
 import { useSettings } from "@/lib/settings";
 import { episodeFromVideoId, isAnimeCwItem, libraryMetaType, type LibraryItem } from "@/lib/stremio";
@@ -413,18 +414,69 @@ function heroImages(bg: string | undefined): string[] {
 
 /** Poster / Top 10 / hero cards as the page's own cards would show them (follows the settings, the
  *  watched marks and the watchlist; include `cards` in a model's memo so it follows them too). */
+/** Anime ids (kitsu/mal/anilist/anidb) resolved to IMDb ids, so the custom poster service
+ *  applies to anime cards too (the web cards already convert; the native ones didn't).
+ *  null = tried, no mapping. Resolving bumps the version so cards rebuild with the poster. */
+const animeImdbCache = new Map<string, string | null>();
+const animeImdbPending = new Set<string>();
+let animeImdbVersion = 0;
+const animeImdbListeners = new Set<() => void>();
+
+function resolveAnimeImdb(id: string) {
+  if (animeImdbCache.has(id) || animeImdbPending.has(id)) return;
+  const m = id.match(/^(kitsu|mal|anilist|anidb):(\d+)/);
+  if (!m) return;
+  animeImdbPending.add(id);
+  (async () => {
+    let imdb: string | null = null;
+    try {
+      const kitsuId =
+        m[1] === "kitsu"
+          ? Number(m[2])
+          : await externalToKitsu(m[1] === "mal" ? "myanimelist" : m[1], Number(m[2]));
+      if (kitsuId != null) imdb = await kitsuToImdb(kitsuId);
+    } catch {}
+    animeImdbPending.delete(id);
+    animeImdbCache.set(id, imdb);
+    if (imdb) {
+      animeImdbVersion++;
+      animeImdbListeners.forEach((fn) => fn());
+    }
+  })();
+}
+
 export function useNativeCards() {
   const { settings } = useSettings();
   const watchedVer = useWatchedMarksVersion();
   const [watchlistVer, setWatchlistVer] = useState(0);
   useEffect(() => subscribeWatchlist(() => setWatchlistVer((v) => v + 1)), []);
+  const animeVer = useSyncExternalStore(
+    (fn) => {
+      animeImdbListeners.add(fn);
+      return () => animeImdbListeners.delete(fn);
+    },
+    () => animeImdbVersion,
+  );
   return useMemo(() => {
     void watchedVer;
     void watchlistVer;
+    void animeVer;
     // The next address is tried when one fails: an IMDb title also has MetaHub's poster (a dead
     // addon's picture, or none at all, still shows one).
-    const img = (m: Meta) =>
-      [...new Set([rpdbPoster(settings.rpdbKey, m.id, m.poster), m.poster, metahubPoster(m.id)])].filter(isUrl);
+    const img = (m: Meta) => {
+      const animeImdb = animeImdbCache.get(m.id);
+      if (animeImdb === undefined && (settings.rpdbKey || settings.posterBaseUrl)) {
+        resolveAnimeImdb(m.id);
+      }
+      return [
+        ...new Set([
+          animeImdb ? rpdbPoster(settings.rpdbKey, animeImdb, m.poster) : undefined,
+          rpdbPoster(settings.rpdbKey, m.id, m.poster),
+          m.poster,
+          metahubPoster(m.id),
+        ]),
+      ].filter(isUrl);
+    };
     return {
       poster: (m: Meta) => ({
         title: m.name,
@@ -445,7 +497,7 @@ export function useNativeCards() {
         inList: watchlistHas(m.id),
       }),
     };
-  }, [settings.rpdbKey, settings.showCardBadges, settings.showImdbBadge, watchedVer, watchlistVer]);
+  }, [settings.rpdbKey, settings.posterBaseUrl, settings.showCardBadges, settings.showImdbBadge, watchedVer, watchlistVer, animeVer]);
 }
 
 /** Labels every screen uses, in the app's language. */
