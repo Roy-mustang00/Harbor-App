@@ -42,6 +42,9 @@ function fillTemplate(template: string, id: ParsedId): string | undefined {
   sub("{type}", id.mediaType);
   sub("{mediaType}", id.mediaType);
   if (!sub("{id}", idToken)) return undefined;
+  // {anyId}: whichever id the title has (IMDb first) — for services like Pictorium whose
+  // one slot accepts either, so a single template covers TMDB catalogues and anime alike.
+  if (!sub("{anyId}", id.imdb ?? id.tmdbId)) return undefined;
   return out;
 }
 
