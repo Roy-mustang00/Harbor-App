@@ -99,9 +99,9 @@ jobs:
           printf '%s' "$HARBOR_KEYSTORE_BASE64" | tr -d ' \r\n\t' | base64 -d > "$RUNNER_TEMP/harbor-release.p12" || true
           export HARBOR_KEYSTORE_PATH="$RUNNER_TEMP/harbor-release.p12"
           # Which secret is wrong, said plainly (nothing secret is printed): the key file must be
-          # the Harbor release key, and the password must open it.
+          # the Marsa release key, and the password must open it.
           KEY_SHA=$(sha256sum "$HARBOR_KEYSTORE_PATH" | cut -d' ' -f1)
-          if [ "$KEY_SHA" != "${{ vars.HARBOR_KEY_FILE_SHA256 || '46c398a315b18907be0b17384a36ec75031e1236e92091def84e0a511d859957' }}" ]; then
+          if [ "$KEY_SHA" != "${{ vars.HARBOR_KEY_FILE_SHA256 }}" ]; then
             echo "::error::HARBOR_KEYSTORE_BASE64 (with _2 and _3) isn't the Harbor key file: it decodes to $(stat -c %s "$HARBOR_KEYSTORE_PATH") bytes of 4296 (sha256 $KEY_SHA). A part is missing or cut short."
             exit 1
           fi
@@ -116,17 +116,17 @@ jobs:
           ./gradlew testDebugUnitTest assembleRelease --no-daemon \
             -PharborVersionName="$VERSION" \
             -PharborVersionCode="$CODE"
-          # Fixed file name so .../releases/latest/download/harbor-android.apk always works.
-          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/harbor-android.apk
+          # Fixed file name so .../releases/latest/download/marsa-android.apk always works.
+          mv app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/marsa-android.apk
           echo "HARBOR_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Verify APK
         env:
-          # SHA-256 of the Harbor release certificate (alias "harbor"): every APK is signed with the
+          # SHA-256 of the Marsa release certificate (alias "harbor"): every APK is signed with the
           # same key. After a key change, set the repository variable HARBOR_CERT_SHA256.
-          EXPECTED_CERT: ${{ vars.HARBOR_CERT_SHA256 || '188b66718e6f00d5f0b382f9f2cd86b53250bd59a557a8a9ac4f17258903c620' }}
+          EXPECTED_CERT: ${{ vars.HARBOR_CERT_SHA256 }}
         run: |
-          APK=android/app/build/outputs/apk/release/harbor-android.apk
+          APK=android/app/build/outputs/apk/release/marsa-android.apk
           SIZE=$(stat -c %s "$APK")
           echo "APK: $SIZE bytes"
           if [ "$SIZE" -lt 5000000 ] || [ "$SIZE" -gt 200000000 ]; then
@@ -137,7 +137,7 @@ jobs:
           [ -x "$APKSIGNER" ] || APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           CERT=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
           if [ "$CERT" != "$EXPECTED_CERT" ]; then
-            echo "::error::the APK is not signed with the Harbor release key (certificate $CERT)"
+            echo "::error::the APK is not signed with the Marsa release key (certificate $CERT)"
             exit 1
           fi
           echo "HARBOR_APK_SHA256=$(sha256sum "$APK" | cut -d' ' -f1)" >> "$GITHUB_ENV"
@@ -152,11 +152,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ASSETS=$(gh release view "v$HARBOR_VERSION" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2> /dev/null); then
-            if printf '%s\n' "$ASSETS" | grep -qx 'harbor-android.apk' && printf '%s\n' "$ASSETS" | grep -qx 'latest.json'; then
+            if printf '%s\n' "$ASSETS" | grep -qx 'marsa-android.apk' && printf '%s\n' "$ASSETS" | grep -qx 'latest.json'; then
               echo "v$HARBOR_VERSION is already released: nothing published (raise the version to release)."
               echo "HARBOR_PUBLISH=false" >> "$GITHUB_ENV"
             else
-              echo "::warning::v$HARBOR_VERSION exists but is missing harbor-android.apk or latest.json: publishing its files now."
+              echo "::warning::v$HARBOR_VERSION exists but is missing marsa-android.apk or latest.json: publishing its files now."
               echo "HARBOR_PUBLISH=true" >> "$GITHUB_ENV"
             fi
           else
@@ -186,9 +186,9 @@ jobs:
             fs.writeFileSync(dir + "/latest.json", JSON.stringify({
               version: v,
               notes: (process.env.HARBOR_NOTES || "").trim(),
-              url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${v}/harbor-android.apk`,
+              url: `https://github.com/${process.env.GITHUB_REPOSITORY}/releases/download/v${v}/marsa-android.apk`,
               sha256: process.env.HARBOR_APK_SHA256,
-              size: fs.statSync(dir + "/harbor-android.apk").size,
+              size: fs.statSync(dir + "/marsa-android.apk").size,
             }, null, 2) + "\n");
           '
           cat android/app/build/outputs/apk/release/latest.json
@@ -198,19 +198,19 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.HARBOR_VERSION }}
-          name: Harbor ${{ env.HARBOR_VERSION }}
+          name: Marsa ${{ env.HARBOR_VERSION }}
           target_commitish: ${{ github.sha }}
           make_latest: "true"
           body: |
             ${{ env.HARBOR_NOTES }}
 
             ---
-            Download **harbor-android.apk** below, open it on your phone and allow
+            Download **marsa-android.apk** below, open it on your phone and allow
             "install from unknown sources" when Android asks (or update from Settings in the app).
 
             SHA-256: `${{ env.HARBOR_APK_SHA256 }}`
           files: |
-            android/app/build/outputs/apk/release/harbor-android.apk
+            android/app/build/outputs/apk/release/marsa-android.apk
             android/app/build/outputs/apk/release/latest.json
 
       # A copy next to the run (the only copy of a build that isn't a new version). A full artifact
@@ -219,7 +219,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         continue-on-error: true
         with:
-          name: harbor-android-apk
+          name: marsa-android-apk
           path: android/app/build/outputs/apk/release/*.apk
           archive: false
           if-no-files-found: error

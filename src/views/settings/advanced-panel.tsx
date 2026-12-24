@@ -73,7 +73,7 @@ export function AdvancedPanel() {
           subtitle={t("Videos you download are kept in the app's own folder on this phone. They are removed if you uninstall the app.")}
         >
           <span dir="ltr" className="break-all rounded-xl border border-edge-soft bg-canvas/40 px-4 py-3 text-start font-mono text-[12.5px] text-ink-muted">
-            Android/data/app.harbor.android/files/Movies/Harbor
+            Android/data/app.marsa.android/files/Movies/Harbor
           </span>
         </Section>
       ) : (

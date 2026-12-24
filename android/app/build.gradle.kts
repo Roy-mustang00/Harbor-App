@@ -29,11 +29,11 @@ val copyWebAssets by tasks.registering(Sync::class) {
 }
 
 android {
-    namespace = "app.harbor.android"
+    namespace = "app.marsa.android"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.harbor.android"
+        applicationId = "app.marsa.android"
         minSdk = 24
         targetSdk = 36
         versionCode = (project.findProperty("harborVersionCode") as String?)?.toInt() ?: 1
@@ -60,7 +60,7 @@ android {
                 storeFile = ksFile
                 storeType = "pkcs12"
                 storePassword = ksPassword
-                keyAlias = System.getenv("HARBOR_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "harbor"
+                keyAlias = System.getenv("HARBOR_KEY_ALIAS")?.takeIf { it.isNotBlank() } ?: "marsa"
                 keyPassword = System.getenv("HARBOR_KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: ksPassword
             }
         }
