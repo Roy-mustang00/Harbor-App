@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { androidApi, androidFetch } from "@/lib/android";
 
 /** Where the app's releases are published. */
-export const RELEASES_REPO = "Sultan-it-1/Harbor-App";
+export const RELEASES_REPO = "Roy-mustang00/Harbor-App";
 
 export type AndroidUpdateState = {
   status: "idle" | "checking" | "uptodate" | "available" | "error";
@@ -115,7 +115,7 @@ class CheckFailed extends Error {
 }
 
 const REPO_URL = `https://github.com/${RELEASES_REPO}`;
-const apkUrlOf = (version: string) => `${REPO_URL}/releases/download/v${version}/harbor-android.apk`;
+const apkUrlOf = (version: string) => `${REPO_URL}/releases/download/v${version}/marsa-android.apk`;
 const SHA_RX = /^[0-9a-f]{64}$/i;
 
 function httpFailed(res: Response): CheckFailed {
@@ -126,7 +126,7 @@ function httpFailed(res: Response): CheckFailed {
 function notesOf(body: string): string | null {
   const lines = body
     .split(/\r?\n/)
-    .filter((l) => !/SHA-256:|harbor-android\.apk|install from unknown sources|open it on your phone|^\s*-{3,}\s*$/i.test(l));
+    .filter((l) => !/SHA-256:|marsa-android\.apk|install from unknown sources|open it on your phone|^\s*-{3,}\s*$/i.test(l));
   const text = lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return text || null;
 }
@@ -168,7 +168,7 @@ async function fromApi(): Promise<Latest | null> {
     assets?: Array<{ name?: string; browser_download_url?: string; size?: number; digest?: string | null }>;
   };
   const latest = (rel.tag_name ?? "").replace(/^v/i, "");
-  const apk = rel.assets?.find((a) => a.name === "harbor-android.apk");
+  const apk = rel.assets?.find((a) => a.name === "marsa-android.apk");
   if (!latest || !apk?.browser_download_url) return null;
   const body = rel.body ?? "";
   const sha =
