@@ -342,6 +342,8 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.1.6", note: "Updates now download and install inside the app, no browser trip." },
+  { version: "1.1.5", note: "Fixed the update checker address broken by the Marsa renaming." },
   { version: "1.1.4", note: "New Marsa anchor icon, Marsa branding throughout the app, and this changelog." },
   { version: "1.1.3", note: "Update checker now follows Marsa releases instead of the upstream ones." },
   { version: "1.1.2", note: "Custom poster services: new {anyId} placeholder so movies and anime share one URL." },

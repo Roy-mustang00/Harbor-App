@@ -54,6 +54,8 @@ import java.security.SecureRandom
  *   window.HarborAndroid.homeSet(modelJson) / screenShow(page, bottom, width)
  *                                                 -> window.__harborNativeHome(actionJson)  (NativeScreens)
  *   window.HarborAndroid.setLanguage("en"|"ar")   the app's language, for the native texts (Strings)
+ *   window.HarborAndroid.updateDownload(url, sha256, size) / updateInstall()
+ *                                                 -> window.__harborUpdateEvent(eventJson)  (AppUpdater)
  *
  * Bridge security: the Java object is injected as `__harborNative` into every frame (Android
  * can't limit addJavascriptInterface to one frame), and each method wants a per-launch secret
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var images: ImageCache
     private lateinit var nativeImages: NativeImages
     private lateinit var screens: NativeScreens
+    private lateinit var updater: AppUpdater
     private lateinit var assets: WebAssets
     private var customView: View? = null
     private var customViewCallback: WebChromeClient.CustomViewCallback? = null
@@ -153,6 +156,7 @@ class MainActivity : ComponentActivity() {
         RefreshRate.apply(this)
 
         fetcher = NativeFetch { id, result -> sendToJs("__harborNativeFetchDone", id, result) }
+        updater = AppUpdater(this) { event -> sendToJs("__harborUpdateEvent", event) }
         downloads = Downloads.get(this)
         DownloadService.createChannel(this)
         pendingOpenDownloads = intent?.getBooleanExtra(EXTRA_OPEN_DOWNLOADS, false) == true
@@ -552,6 +556,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         if (!player.isShowing) RefreshRate.apply(this)
         downloads.kick()
+        if (::updater.isInitialized) updater.onResumed()
         images.trimSoon()
         DownloadService.clearPausedNotice(this)
         // e.g. back from the battery dialog: let the page re-check what it shows.
@@ -677,6 +682,17 @@ class MainActivity : ComponentActivity() {
         fun openExternal(t: String, url: String) {
             if (ok(t)) onUi("openExternal") { openExternally(Uri.parse(url)) }
         }
+
+        // ---- in-app update (see AppUpdater.kt) ----
+        /** Downloads the update APK in the app and opens the system installer. [sha256] may be
+         *  "" and [size] 0 when unknown. False: already running, or not a GitHub https URL. */
+        @JavascriptInterface
+        fun updateDownload(t: String, url: String, sha256: String, size: Double): Boolean =
+            ok(t) && guard("updateDownload", false) { updater.download(url, sha256, size.toLong()) }
+
+        /** Installs the already-downloaded update APK (after allowing installs, say). */
+        @JavascriptInterface
+        fun updateInstall(t: String): Boolean = ok(t) && guard("updateInstall", false) { updater.install() }
 
         /** Keeps screenshots and the Recents preview out of sensitive screens (PIN, sign-in). */
         @JavascriptInterface

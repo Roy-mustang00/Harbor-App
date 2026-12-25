@@ -1845,6 +1845,21 @@ const settings: Record<string, string> = {
   "What's new": "ما الجديد",
   "The download opens in your browser. When it's done, open it to install the new version over this one.":
     "يُفتح التنزيل في المتصفح. عند انتهائه افتحه لتثبيت الإصدار الجديد فوق هذا.",
+  "Downloading update… {percent}%": "جارٍ تنزيل التحديث… {percent}٪",
+  "Downloading update…": "جارٍ تنزيل التحديث…",
+  "Installing…": "جارٍ التثبيت…",
+  "The update is downloaded. Marsa needs your permission to install it: allow it in the system screen, then tap below.":
+    "تم تنزيل التحديث. يحتاج Marsa إذنك لتثبيته: اسمح له في شاشة النظام، ثم اضغط بالأسفل.",
+  "Allow & install": "السماح والتثبيت",
+  "The downloaded file didn't match its checksum, so it wasn't installed. Try again.":
+    "الملف المنزّل لم يطابق بصمته، فلم يُثبَّت. حاول مرة أخرى.",
+  "The update couldn't be downloaded in the app. Check your connection and try again.":
+    "تعذّر تنزيل التحديث داخل التطبيق. تحقق من اتصالك وحاول مرة أخرى.",
+  "Download in browser instead": "التنزيل في المتصفح بدلًا من ذلك",
+  "Updates now download and install inside the app, no browser trip.":
+    "التحديثات صارت تُنزَّل وتُثبَّت داخل التطبيق، بدون المرور بالمتصفح.",
+  "Fixed the update checker address broken by the Marsa renaming.":
+    "إصلاح عنوان فاحص التحديث الذي كسرته إعادة تسمية Marsa.",
   "Up to date": "محدَّث",
   "GitHub is limiting checks from your network right now. Try again in a little while.":
     "GitHub يحدّ الطلبات من شبكتك حاليًا. حاول مرة أخرى بعد قليل.",

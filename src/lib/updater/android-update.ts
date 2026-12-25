@@ -1,16 +1,32 @@
 /**
  * Updates for the Android app: the latest release of the app's repository on GitHub, compared
- * with the installed version. The update itself downloads in the browser and installs from
- * there, as a first install does: an app that installs APKs itself gets flagged by Play Protect.
+ * with the installed version. The update downloads inside the app (native AppUpdater, with
+ * progress and a SHA-256 check) and the system installer installs it; only a shell too old
+ * for that, or a failed in-app download, falls back to downloading in the browser.
  */
 import { useSyncExternalStore } from "react";
-import { androidApi, androidFetch } from "@/lib/android";
+import { androidApi, androidFetch, onNativeUpdateEvent } from "@/lib/android";
 
 /** Where the app's releases are published. */
 export const RELEASES_REPO = "Roy-mustang00/Harbor-App";
 
 export type AndroidUpdateState = {
-  status: "idle" | "checking" | "uptodate" | "available" | "error";
+  status:
+    | "idle"
+    | "checking"
+    | "uptodate"
+    | "available"
+    | "downloading"
+    | "installing"
+    /** Downloaded, but Marsa may not install apps yet (the system screen was opened). */
+    | "permission"
+    | "error";
+  /** Download progress 0–100 while downloading (null when the size is unknown). */
+  progress: number | null;
+  /** Why the in-app download/install failed (a code from the shell), while still "available". */
+  installError: string | null;
+  /** The download was handed to the browser (old shell, or the user picked that fallback). */
+  viaBrowser: boolean;
   /** The installed version ("1.0.7"). */
   current: string;
   /** The latest release's version, once known. */
@@ -41,6 +57,9 @@ function installedVersion(): string {
 
 let state: AndroidUpdateState = {
   status: "idle",
+  progress: null,
+  installError: null,
+  viaBrowser: false,
   current: typeof window !== "undefined" ? installedVersion() : "",
   latest: null,
   notes: null,
@@ -207,7 +226,7 @@ async function latestRelease(): Promise<Latest | null> {
  */
 export async function checkAndroidUpdate(manual = false): Promise<void> {
   if (!androidApi()) return;
-  if (state.status === "checking") return;
+  if (state.status === "checking" || state.status === "downloading" || state.status === "installing") return;
   if (!manual) {
     try {
       const last = Number(localStorage.getItem(LAST_CHECK_KEY) || 0);
@@ -238,7 +257,7 @@ export async function checkAndroidUpdate(manual = false): Promise<void> {
     } catch {
       /* ignore */
     }
-    set({ status: "available", ...found });
+    set({ status: "available", progress: null, installError: null, viaBrowser: false, ...found });
   } catch (e) {
     set({
       status: manual ? "error" : "idle",
@@ -248,9 +267,78 @@ export async function checkAndroidUpdate(manual = false): Promise<void> {
   }
 }
 
-/** The new version's APK, downloaded by the browser (Android then offers to install it). */
+/** Only GitHub hosts may serve the update APK (the shell checks again, redirects included). */
+function isGitHubUrl(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return (
+      u.protocol === "https:" &&
+      (u.hostname === "github.com" || u.hostname === "githubusercontent.com" || u.hostname.endsWith(".githubusercontent.com"))
+    );
+  } catch {
+    return false;
+  }
+}
+
+// The shell reports the in-app download's progress and outcome here.
+if (typeof window !== "undefined") {
+  onNativeUpdateEvent((e) => {
+    if (e.type === "progress") {
+      if (state.status === "downloading") set({ progress: e.percent >= 0 ? e.percent : null });
+    } else if (e.type === "installing") {
+      set({ status: "installing", progress: null, installError: null });
+    } else if (e.type === "returned") {
+      if (state.status === "installing") set({ status: "available" });
+    } else if (e.type === "permission") {
+      set({ status: "permission", progress: null });
+    } else if (e.type === "error") {
+      // Back to offering the update, with what went wrong and the browser as a fallback.
+      set({ status: "available", progress: null, installError: e.code });
+    }
+  });
+}
+
+/**
+ * Downloads the new version inside the app and opens the system installer. A shell too old
+ * for that (or a URL that isn't GitHub's) downloads in the browser instead, as before.
+ */
 export function startAndroidUpdate(): void {
   const api = androidApi();
   if (!api || !state.url) return;
+  if (state.status === "downloading" || state.status === "installing") return;
+  if (api.updateDownload && isGitHubUrl(state.url)) {
+    set({ status: "downloading", progress: 0, installError: null, viaBrowser: false });
+    let started = false;
+    try {
+      started = api.updateDownload(state.url, state.sha256 ?? "", state.size ?? 0);
+    } catch {
+      started = false;
+    }
+    if (started) return;
+    set({ status: "available", progress: null, installError: "network" });
+    return;
+  }
+  openAndroidUpdateInBrowser();
+}
+
+/** Installs the already-downloaded update (after allowing Marsa to install apps). */
+export function installDownloadedAndroidUpdate(): void {
+  const api = androidApi();
+  if (!api?.updateInstall) return;
+  let ok = false;
+  try {
+    ok = api.updateInstall();
+  } catch {
+    ok = false;
+  }
+  // No downloaded APK anymore (cache cleared): download it again.
+  if (!ok) startAndroidUpdate();
+}
+
+/** The old way, as a fallback: the APK downloads in the browser and installs from there. */
+export function openAndroidUpdateInBrowser(): void {
+  const api = androidApi();
+  if (!api || !state.url) return;
   api.openExternal(state.url);
+  set({ viaBrowser: true });
 }

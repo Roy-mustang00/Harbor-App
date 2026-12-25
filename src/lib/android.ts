@@ -12,6 +12,11 @@ type HarborAndroidApi = {
   command(json: string): void;
   stop(): void;
   openExternal(url: string): void;
+  // In-app update (android/…/AppUpdater.kt). Absent on shells older than 1.1.6: the update
+  // then downloads in the browser, as before. Answers: window.__harborUpdateEvent(json).
+  updateDownload?(url: string, sha256: string, size: number): boolean;
+  /** Installs the already-downloaded update APK (after allowing installs, say). */
+  updateInstall?(): boolean;
   // Downloads (android/…/Downloads.kt). Absent on shells older than the downloads release.
   dlStart?(json: string): string;
   dlStatus?(): string;
@@ -89,6 +94,8 @@ declare global {
     HarborAndroid?: HarborAndroidApi;
     __harborNativeFetchDone?: (id: string, json: string) => void;
     __harborNativeEvent?: (json: string) => void;
+    /** In-app update progress/outcome (see AppUpdater.kt). */
+    __harborUpdateEvent?: (json: string) => void;
     __harborAndroidBack?: () => boolean;
     /** Called by the shell when a link arrives while the page is running (see takeLink). */
     __harborDeepLinkCheck?: () => void;
@@ -311,6 +318,36 @@ if (typeof window !== "undefined") {
 export function onNativePlayerEvent(cb: (e: NativePlayerEvent) => void): () => void {
   playerListeners.add(cb);
   return () => playerListeners.delete(cb);
+}
+
+// ---- in-app update events -------------------------------------------------------------
+
+export type NativeUpdateEvent =
+  | { type: "progress"; percent: number; downloaded: number; total: number }
+  | { type: "installing" }
+  /** Back in the app after the installer (cancelled, most likely): offer the update again. */
+  | { type: "returned" }
+  /** Marsa may not install apps yet; the system screen for allowing it was opened. */
+  | { type: "permission" }
+  | { type: "error"; code: string; message: string };
+
+const updateListeners = new Set<(e: NativeUpdateEvent) => void>();
+
+if (typeof window !== "undefined") {
+  window.__harborUpdateEvent = (json) => {
+    let e: NativeUpdateEvent;
+    try {
+      e = JSON.parse(json) as NativeUpdateEvent;
+    } catch {
+      return;
+    }
+    updateListeners.forEach((l) => l(e));
+  };
+}
+
+export function onNativeUpdateEvent(cb: (e: NativeUpdateEvent) => void): () => void {
+  updateListeners.add(cb);
+  return () => updateListeners.delete(cb);
 }
 
 // ---- back button interceptors --------------------------------------------------------
