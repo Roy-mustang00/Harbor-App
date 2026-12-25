@@ -11,7 +11,7 @@ import { configureDiscord, setBrowsePresence, setPartyPresence, type BrowsePrese
 import { useActivityHint } from "./activity-hint";
 
 const STATIC_LABELS: Record<string, BrowsePresence> = {
-  home: { details: "Browsing Harbor" },
+  home: { details: "Browsing Marsa" },
   discover: { details: "Browsing Discover" },
   movies: { details: "Browsing movies" },
   shows: { details: "Browsing shows" },
@@ -130,7 +130,7 @@ export function useDiscordPresence(): void {
         cancelled = true;
       };
     }
-    setBrowsePresence(STATIC_LABELS[topKind] ?? { details: "Browsing Harbor" });
+    setBrowsePresence(STATIC_LABELS[topKind] ?? { details: "Browsing Marsa" });
   }, [
     topKind,
     service,

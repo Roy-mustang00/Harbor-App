@@ -77,7 +77,7 @@ export function TogetherPopover({
   const retiredNote =
     retiredInvite !== null && joinCode.trim() === retiredInvite ? (
       <p className="text-[11.5px] leading-snug text-danger">
-        {t("This invite uses Harbor's old public relay, which has shut down. Ask for an invite to the sender's own relay.")}
+        {t("This invite uses Marsa's old public relay, which has shut down. Ask for an invite to the sender's own relay.")}
       </p>
     ) : null;
 

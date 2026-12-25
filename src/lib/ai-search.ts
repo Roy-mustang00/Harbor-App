@@ -22,7 +22,7 @@ export async function aiSuggest(
     headers: {
       Authorization: `Bearer ${key.trim()}`,
       "Content-Type": "application/json",
-      "X-Title": "Harbor",
+      "X-Title": "Marsa",
     },
     body: JSON.stringify({
       model: model.trim() || DEFAULT_MODEL,

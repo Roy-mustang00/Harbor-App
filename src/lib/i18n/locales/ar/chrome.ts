@@ -42,7 +42,7 @@ const chrome: Record<string, string> = {
   "chrome.parentalOn": "الرقابة الأبوية مفعّلة",
   "chrome.lockedRequiresPin": "{label} (مقفل، يتطلب رمز PIN)",
   "chrome.lockedShort": "{label} · مقفل",
-  "chrome.harborHome": "صفحة Harbor الرئيسية",
+  "chrome.harborHome": "صفحة Marsa الرئيسية",
   "chrome.sectionLibrary": "المكتبة",
 
   "profile.whoWatching": "من يشاهد",
@@ -55,7 +55,7 @@ const chrome: Record<string, string> = {
   "profile.signedIn": "تم تسجيل الدخول إلى Stremio",
   "profile.fallback": "ملف شخصي",
 
-  "welcome.title": "مرحبًا بك في Harbor",
+  "welcome.title": "مرحبًا بك في Marsa",
   "welcome.subtitle": "الواجهة الآن باللغة العربية. يمكنك التبديل في أي وقت من الإعدادات.",
   "welcome.dismiss": "ابدأ الآن",
 
@@ -145,7 +145,7 @@ const chrome: Record<string, string> = {
   "Profiles": "البروفايلات",
   "Your Stremio session has ended (signed out elsewhere, or the password changed). Sign in again to see your library.": "انتهت جلسة Stremio (سُجّل الخروج من مكان آخر أو تغيّرت كلمة المرور). سجّل الدخول مرة ثانية لترى مكتبتك.",
   "Storage is full": "مساحة التخزين ممتلئة",
-  "Harbor couldn't save a change (a sign-in or a setting), even after clearing its caches. Free some space on this device, then try again.": "تعذّر على Harbor حفظ تغيير (تسجيل دخول أو إعداد) حتى بعد مسح ذاكرته المؤقتة. حرّر بعض المساحة على هذا الجهاز ثم حاول مرة أخرى.",
+  "Marsa couldn't save a change (a sign-in or a setting), even after clearing its caches. Free some space on this device, then try again.": "تعذّر على Marsa حفظ تغيير (تسجيل دخول أو إعداد) حتى بعد مسح ذاكرته المؤقتة. حرّر بعض المساحة على هذا الجهاز ثم حاول مرة أخرى.",
   "Videos you download are kept in the app's own folder on this phone. They are removed if you uninstall the app.": "الفيديوهات اللي تحمّلها تنحفظ في مجلد التطبيق نفسه على هذا الجوال، وتنحذف إذا حذفت التطبيق.",
   "{n} Mbps": "{n} ميجابت/ثانية",
   "1 Gbps": "1 جيجابت/ثانية",

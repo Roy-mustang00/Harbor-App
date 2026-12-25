@@ -137,7 +137,7 @@ export function TogetherDeployModal({ onClose, inline = false }: { onClose: () =
                 <Interpolate text={t("Tap {b1}. Under {b2}, type any name ({b3} works).")} values={{
                   b1: <Cf>Create Token</Cf>,
                   b2: <Cf>Token name</Cf>,
-                  b3: <Cf>Harbor Relay</Cf>,
+                  b3: <Cf>Marsa Relay</Cf>,
                 }} />
               </Step>
               <Step n={3}>
@@ -309,7 +309,7 @@ export function TogetherDeployModal({ onClose, inline = false }: { onClose: () =
               </button>
             </div>
             <p className="text-[12px] text-ink-subtle">
-              {t("Send this to anyone you want to watch with. They paste it in their Settings → Harbor Relay. After that, share a 6-character room code from the people icon up top.")}
+              {t("Send this to anyone you want to watch with. They paste it in their Settings → Marsa Relay. After that, share a 6-character room code from the people icon up top.")}
             </p>
             <button
               onClick={onClose}

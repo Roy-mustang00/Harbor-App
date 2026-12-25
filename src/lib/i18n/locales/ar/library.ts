@@ -25,8 +25,8 @@ const library: Record<string, string> = {
   "Press play on something. It'll show up here once you start watching.":
     "اضغط تشغيل على شيء ما. سيظهر هنا بمجرد أن تبدأ المشاهدة.",
   "Your watchlist is empty": "قائمة مشاهدتك فارغة",
-  "Right-click any title in Harbor or hit \"Add to Watchlist\" on its detail page to save it here.":
-    "انقر بزرّ الفأرة الأيمن على أي عنوان في Harbor أو اضغط \"إضافة إلى قائمة المشاهدة\" في صفحة تفاصيله لحفظه هنا.",
+  "Right-click any title in Marsa or hit \"Add to Watchlist\" on its detail page to save it here.":
+    "انقر بزرّ الفأرة الأيمن على أي عنوان في Marsa أو اضغط \"إضافة إلى قائمة المشاهدة\" في صفحة تفاصيله لحفظه هنا.",
   "Loading favorites…": "جارٍ تحميل المفضّلة…",
   "Loading favorites from other providers…": "جارٍ تحميل المفضّلة من مزوّدين آخرين…",
 
@@ -128,7 +128,7 @@ const library: Record<string, string> = {
     "أضف مفتاح TMDB في الإعدادات لفتح موجز الاكتشاف الكامل.",
   "No picks loaded. TMDB might be unreachable.": "لم تُحمّل أي اختيارات. قد يتعذّر الوصول إلى TMDB.",
   "Watchlist is what you've saved for later. History is everything you've watched.": "قائمة المشاهدة هي ما حفظته لوقت لاحق. السجل هو كل ما شاهدته.",
-  "Long-press any title in Harbor or tap \"Add to Watchlist\" on its detail page to save it here.": "اضغط مطوّلاً على أي عنوان في Harbor أو اضغط \"أضف إلى قائمة المشاهدة\" في صفحة تفاصيله لحفظه هنا.",
+  "Long-press any title in Marsa or tap \"Add to Watchlist\" on its detail page to save it here.": "اضغط مطوّلاً على أي عنوان في Marsa أو اضغط \"أضف إلى قائمة المشاهدة\" في صفحة تفاصيله لحفظه هنا.",
 
   // Continue Watching: a card from Trakt, and a next episode that is not out yet.
   "Paused on Trakt": "متوقّف مؤقتًا على Trakt",

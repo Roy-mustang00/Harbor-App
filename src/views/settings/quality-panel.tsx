@@ -98,7 +98,7 @@ export function QualityPanel() {
 
       <Section
         title={t("Skip intros")}
-        subtitle={t("Harbor finds intro and credits timing from AniSkip, TheIntroDB, and the file's own chapters, then shows a Skip button at the right moment.")}
+        subtitle={t("Marsa finds intro and credits timing from AniSkip, TheIntroDB, and the file's own chapters, then shows a Skip button at the right moment.")}
       >
         <ToggleRow
           label={t("Auto-skip intros")}

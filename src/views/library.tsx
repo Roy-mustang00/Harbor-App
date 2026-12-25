@@ -273,7 +273,7 @@ function useNativeLibrary({
     if (tab === "watchlist") {
       return {
         title: t("Your watchlist is empty"),
-        text: t("Long-press any title in Harbor or tap \"Add to Watchlist\" on its detail page to save it here."),
+        text: t("Long-press any title in Marsa or tap \"Add to Watchlist\" on its detail page to save it here."),
       };
     }
     if (tab === "history") {

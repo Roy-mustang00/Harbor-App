@@ -43,8 +43,8 @@ export function DiscoverPane({
           <p className="font-semibold text-amber-200">{t("Sign in to sync your addons across devices")}</p>
           <p className="mt-1 text-ink-muted">
             {isPhoneLayout()
-              ? t("Anything you install in Harbor pushes back to your Stremio account so it shows up on your other devices too. Sign in from More → Settings → Account.")
-              : t("Anything you install in Harbor pushes back to your Stremio account so it shows up on mobile too. Sign in via the avatar in the bottom-left of the sidebar.")}
+              ? t("Anything you install in Marsa pushes back to your Stremio account so it shows up on your other devices too. Sign in from More → Settings → Account.")
+              : t("Anything you install in Marsa pushes back to your Stremio account so it shows up on mobile too. Sign in via the avatar in the bottom-left of the sidebar.")}
           </p>
         </div>
       )}

@@ -94,7 +94,7 @@ export type FontPair = {
 export const THEME_PRESETS: Record<ThemePresetId, ThemePreset> = {
   "cool-grey": {
     id: "cool-grey",
-    name: "Harbor default",
+    name: "Marsa default",
     blurb: "What ships out of the box.",
     previewImage: harborPreview,
     swatch: ["#160717", "#4c1b52", "#d3a064"],
@@ -398,7 +398,7 @@ export const FONT_PAIRS: Record<FontPairId, FontPair> = {
   "fraunces-inter": {
     id: "fraunces-inter",
     name: "Fraunces + Inter",
-    blurb: "Classic. Was Harbor's original pair.",
+    blurb: "Classic. Was Marsa's original pair.",
     display: '"Fraunces", "Iowan Old Style", "Georgia", serif',
     sans: '"Inter", system-ui, sans-serif',
   },

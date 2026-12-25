@@ -40,8 +40,8 @@ export function NoSourcesState({
   const tip = isAnime
     ? "Anime sources are usually richer through Torrentio's anime config or AIOStreams. Make sure one is installed in Stremio."
     : isWeb
-      ? "On the web, Harbor can only reach addons that allow browser access (Torrentio, TorBox, Cinemeta). For unreleased titles, no source typically exists yet."
-      : "Try signing in to Stremio so Harbor can use your addon collection. Older or foreign titles often need Torrentio + a debrid addon to find anything.";
+      ? "On the web, Marsa can only reach addons that allow browser access (Torrentio, TorBox, Cinemeta). For unreleased titles, no source typically exists yet."
+      : "Try signing in to Stremio so Marsa can use your addon collection. Older or foreign titles often need Torrentio + a debrid addon to find anything.";
   return (
     <div className="rounded-[24px] border border-edge-soft/70 bg-canvas/80 px-9 py-11">
       <div className="flex flex-col items-center gap-5 text-center">
@@ -50,8 +50,8 @@ export function NoSourcesState({
         </p>
         <h2 className="font-display text-[28px] leading-tight text-ink">
           {addonCount === 1
-            ? t("Harbor queried 1 addon and got nothing back")
-            : t("Harbor queried {n} addons and got nothing back", { n: addonCount })}
+            ? t("Marsa queried 1 addon and got nothing back")
+            : t("Marsa queried {n} addons and got nothing back", { n: addonCount })}
         </h2>
         <p className="max-w-md text-[13.5px] leading-relaxed text-ink-muted">{tip}</p>
         <p className="text-[10.5px] font-mono uppercase tracking-[0.18em] text-ink-subtle/70">
@@ -85,7 +85,7 @@ export function FilteredOutState({
           {t("Strict filters dropped everything")}
         </h2>
         <p className="max-w-lg text-[14px] leading-relaxed text-ink-muted">
-          {t("Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.")}
+          {t("Marsa blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight.")}
         </p>
         {groups.length > 0 && (
           <ul className="flex flex-wrap justify-center gap-2 pt-1">
@@ -147,7 +147,7 @@ export function TheatresEmptyState({
           {meta.name}
         </h2>
         <p className="max-w-md text-[14px] leading-relaxed text-ink-muted">
-          {t("No clean release has surfaced yet. This may be too new. Harbor's filters dropped everything that came back as wrong-movie noise.")}
+          {t("No clean release has surfaced yet. This may be too new. Marsa's filters dropped everything that came back as wrong-movie noise.")}
         </p>
         {onShowAll && !showingAll && (
           <button

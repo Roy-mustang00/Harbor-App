@@ -127,13 +127,13 @@ const sync: Record<string, string> = {
   "{count} months ago": "قبل {count} أشهر",
 
   "Connect your Simkl account": "ربط حسابك على Simkl",
-  "Sync and track movies, shows, and anime across everything you use. Harbor marks what you finish as watched on Simkl and keeps your plan-to-watch list in step. Free at simkl.com.": "زامن وتتبع الأفلام والمسلسلات والأنمي عبر كل ما تستخدمه. يقوم Harbor بتعليم ما تكمله كمُشاهَد في Simkl ويُبقي قائمة \"أنوي مشاهدتها\" محدثة. مجانًا على simkl.com.",
+  "Sync and track movies, shows, and anime across everything you use. Marsa marks what you finish as watched on Simkl and keeps your plan-to-watch list in step. Free at simkl.com.": "زامن وتتبع الأفلام والمسلسلات والأنمي عبر كل ما تستخدمه. يقوم Marsa بتعليم ما تكمله كمُشاهَد في Simkl ويُبقي قائمة \"أنوي مشاهدتها\" محدثة. مجانًا على simkl.com.",
   "Connect Simkl": "ربط Simkl",
   "About Simkl": "حول Simkl",
-  "Harbor will mark what you finish as watched on Simkl and sync your plan-to-watch list.": "سيقوم Harbor بتعليم ما تكمله كمُشاهَد في Simkl ومزامنة قائمة \"أنوي مشاهدتها\" الخاصة بك.",
+  "Marsa will mark what you finish as watched on Simkl and sync your plan-to-watch list.": "سيقوم Marsa بتعليم ما تكمله كمُشاهَد في Simkl ومزامنة قائمة \"أنوي مشاهدتها\" الخاصة بك.",
   "Authorized on this device": "مُصرّح على هذا الجهاز",
-  "Use my Simkl avatar as my Harbor avatar": "استخدام صورتي في Simkl كصورتي في Harbor",
-  "Wear your Simkl profile picture across Harbor instead of the default.": "استخدم صورتك الشخصية على Simkl عبر Harbor بدلًا من الصورة الافتراضية.",
+  "Use my Simkl avatar as my Marsa avatar": "استخدام صورتي في Simkl كصورتي في Marsa",
+  "Wear your Simkl profile picture across Marsa instead of the default.": "استخدم صورتك الشخصية على Simkl عبر Marsa بدلًا من الصورة الافتراضية.",
   "Disconnect from Simkl": "إلغاء الارتباط بـ Simkl",
   "Disconnect Simkl? Syncing will stop until you reconnect.": "هل تريد إلغاء ربط Simkl؟ ستتوقف المزامنة حتى تقوم بإعادة الربط.",
 };

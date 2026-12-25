@@ -1,7 +1,7 @@
 {
-  "name": "Harbor",
-  "short_name": "Harbor",
-  "description": "Harbor Media Player",
+  "name": "Marsa",
+  "short_name": "Marsa",
+  "description": "Marsa Media Player",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0d0d0d",

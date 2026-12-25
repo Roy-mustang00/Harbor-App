@@ -5,7 +5,7 @@ import type { SimklPin, SimklSession } from "./types";
 
 /** Shown (translated) when Simkl refuses the user's own Client ID. */
 export const CUSTOM_KEYS_REFUSED =
-  "Simkl didn't accept your Client ID. Check it in Settings → Simkl, or switch back to Harbor's keys.";
+  "Simkl didn't accept your Client ID. Check it in Settings → Simkl, or switch back to Marsa's keys.";
 
 /** A token answer from Simkl's OAuth 2.0 endpoints, as a session (no user name yet). */
 export function sessionFromOAuth2(data: {

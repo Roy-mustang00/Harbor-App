@@ -5,8 +5,8 @@ import type { PlayerShellMeta } from "./types";
 export const PLAYER_SHELLS: PlayerShellMeta[] = [
   {
     id: "default",
-    name: "Harbor default",
-    description: "The full transport bar Harbor ships with.",
+    name: "Marsa default",
+    description: "The full transport bar Marsa ships with.",
     Component: Transport,
   },
   {

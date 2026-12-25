@@ -14,7 +14,7 @@ export type KeyInput = {
 };
 
 const MODE_OPTIONS = [
-  { value: "builtin", label: "Harbor's keys" },
+  { value: "builtin", label: "Marsa's keys" },
   { value: "custom", label: "My own keys" },
 ] as const;
 
@@ -123,7 +123,7 @@ export function OwnKeysSection({
     <Section title={t("API keys")} subtitle={subtitle}>
       {connected ? (
         <p className="rounded-xl border border-edge-soft bg-canvas/40 px-4 py-3 text-[12.5px] leading-relaxed text-ink-muted">
-          {mode === "custom" ? t("Signed in with your own app keys.") : t("Signed in with Harbor's keys.")}{" "}
+          {mode === "custom" ? t("Signed in with your own app keys.") : t("Signed in with Marsa's keys.")}{" "}
           {t("Disconnect to change keys.")}
         </p>
       ) : (
@@ -163,7 +163,7 @@ export function OwnKeysSection({
                   <span className="text-[11.5px] text-ink-subtle">
                     {mode === "custom"
                       ? t("Save to use the new keys.")
-                      : t("Until you save, Harbor's keys are used.")}
+                      : t("Until you save, Marsa's keys are used.")}
                   </span>
                 )}
               </div>

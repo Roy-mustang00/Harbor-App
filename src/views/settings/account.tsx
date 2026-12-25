@@ -75,7 +75,7 @@ export function AccountStub() {
   return (
     <div className="flex flex-col gap-5">
       <Section
-        title={t("Harbor identity")}
+        title={t("Marsa identity")}
         subtitle={t("Your face in Watch Together rooms, sessions, and chat. Sits on top of your Stremio account.")}
       >
         <div className={`flex rounded-2xl border border-edge-soft bg-canvas/40 ${isPhoneLayout() ? "flex-col items-center gap-4 p-4" : "items-center gap-5 p-5"}`}>
@@ -249,7 +249,7 @@ export function AccountStub() {
 
       <Section
         title={t("Synced addons")}
-        subtitle={t("Harbor pulls your addon collection from Stremio. Manage individual addons in Streaming sources.")}
+        subtitle={t("Marsa pulls your addon collection from Stremio. Manage individual addons in Streaming sources.")}
       >
         <SyncedAddonsCard />
       </Section>

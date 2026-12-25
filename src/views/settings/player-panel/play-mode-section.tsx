@@ -14,7 +14,7 @@ export function PlayModePanel() {
     {
       id: "instant",
       label: t("Instant"),
-      sub: t("Hitting Play jumps straight into playback with the best stream Harbor finds."),
+      sub: t("Hitting Play jumps straight into playback with the best stream Marsa finds."),
       recommended: true,
     },
     {
@@ -133,7 +133,7 @@ export function PlayModePanel() {
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-[15px] font-semibold text-ink">{t("Keep same source on next episode")}</span>
           <span className="text-[12.5px] leading-snug text-ink-muted">
-            {t("When auto-playing the next episode, keep the same release/source you were just watching instead of Harbor's top-ranked stream. Falls back to the best stream if that source isn't available.")}
+            {t("When auto-playing the next episode, keep the same release/source you were just watching instead of Marsa's top-ranked stream. Falls back to the best stream if that source isn't available.")}
           </span>
         </div>
       </button>

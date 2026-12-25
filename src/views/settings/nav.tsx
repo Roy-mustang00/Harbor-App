@@ -300,7 +300,7 @@ const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
     items: [
       {
         id: "relay",
-        label: "Harbor Relay",
+        label: "Marsa Relay",
         Icon: IconRelay,
         keywords: ["together", "watch party", "p2p", "host", "share"],
       },
@@ -495,7 +495,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   { label: "Streaming catalogs (Netflix, Disney+, etc.)", section: "streaming", anchorTitle: "Streaming catalogs", keywords: ["streaming catalogs", "netflix", "disney", "hulu", "prime", "apple tv", "max", "paramount", "peacock", "providers", "services"] },
 
   // WATCH TOGETHER (RelaySection)
-  { label: "Watch Together relay", section: "relay", anchorTitle: "Harbor Relay", keywords: ["watch together", "relay", "party", "p2p", "host", "cloudflare", "deploy", "share"] },
+  { label: "Watch Together relay", section: "relay", anchorTitle: "Marsa Relay", keywords: ["watch together", "relay", "party", "p2p", "host", "cloudflare", "deploy", "share"] },
 
   // THEME & APPEARANCE (ThemePanel)
   { label: "Theme preset", section: "theme", anchorTitle: "Theme", keywords: ["theme", "color", "preset", "cool grey", "warm gold", "deep purple", "sunset orange", "rose pink", "custom theme", "palette", "dark", "appearance"] },
@@ -518,7 +518,7 @@ const SETTINGS_OPTIONS: SettingsOption[] = [
   { label: "About (version / build)", section: "advanced", anchorTitle: "About", keywords: ["about", "version", "build", "platform"] },
 
   // ACCOUNT (AccountStub)
-  { label: "Harbor identity (avatar / color)", section: "account", anchorTitle: "Harbor identity", keywords: ["avatar", "profile photo", "upload photo", "color", "identity", "picture"] },
+  { label: "Marsa identity (avatar / color)", section: "account", anchorTitle: "Marsa identity", keywords: ["avatar", "profile photo", "upload photo", "color", "identity", "picture"] },
   { label: "Stremio account (email / sign out)", section: "account", anchorTitle: "Stremio account", keywords: ["stremio", "email", "sign out", "logout", "re-authenticate", "login", "account"] },
   { label: "Synced addons", section: "account", anchorTitle: "Synced addons", keywords: ["synced addons", "addons", "stremio addons", "installed addons"] },
 

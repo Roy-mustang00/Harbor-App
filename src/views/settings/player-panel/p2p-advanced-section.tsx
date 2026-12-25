@@ -194,14 +194,14 @@ export function P2PAdvancedSection() {
       >
         <ToggleRow
           label={t("Direct torrent streaming")}
-          sub={t("Stream torrents straight from Harbor's built-in engine when you have no debrid set up, or a torrent isn't cached. This connects to peers over your own connection. Turn off to only ever play debrid and direct links.")}
+          sub={t("Stream torrents straight from Marsa's built-in engine when you have no debrid set up, or a torrent isn't cached. This connects to peers over your own connection. Turn off to only ever play debrid and direct links.")}
           value={settings.directTorrentStream}
           onChange={(v) => update({ directTorrentStream: v })}
           lockReason={strictRemote ? t("Disabled while strict remote streaming is on") : undefined}
         />
         <ToggleRow
           label={t("Auto-confirm peer-to-peer streaming")}
-          sub={t("Skip the 'stream over peer-to-peer?' prompt and start uncached torrents immediately. Harbor remembers your choice after the first confirmation anyway.")}
+          sub={t("Skip the 'stream over peer-to-peer?' prompt and start uncached torrents immediately. Marsa remembers your choice after the first confirmation anyway.")}
           value={settings.p2pAutoConsent}
           onChange={(v) => update({ p2pAutoConsent: v })}
         />

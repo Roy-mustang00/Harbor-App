@@ -40,7 +40,7 @@ export function AppUpdateCard() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[14.5px] font-semibold text-ink">
-            {available && u.latest ? t("Harbor {version} available", { version: u.latest }) : t("Updates")}
+            {available && u.latest ? t("Marsa {version} available", { version: u.latest }) : t("Updates")}
           </p>
           {/* One line whatever it says, so the card keeps its height while checking (the list
               under it used to jump on every tap). */}
@@ -53,7 +53,7 @@ export function AppUpdateCard() {
                   ? t("Couldn't check for updates.")
                   : available
                     ? t("You have {version}.", { version: u.current })
-                    : `Harbor ${u.current}`}
+                    : `Marsa ${u.current}`}
           </p>
         </div>
         {!available && (

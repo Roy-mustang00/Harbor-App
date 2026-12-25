@@ -42,7 +42,7 @@ export function TogetherRelayPanel({
     const v = draftUrl.trim();
     if (!v) return;
     if (isRetiredRelay(v)) {
-      setDraftNote(t("That was Harbor's public relay, which has shut down. Enter the address of your own relay."));
+      setDraftNote(t("That was Marsa's public relay, which has shut down. Enter the address of your own relay."));
       return;
     }
     setDraftNote(null);
@@ -68,8 +68,8 @@ export function TogetherRelayPanel({
         apiToken: settings.togetherCfToken,
       },
       notes: [
-        "Keep this file safe and offline. Cloudflare shows API tokens only once at creation. Without this token, Harbor cannot stop, redeploy, or update this relay through its UI.",
-        "To restore: open Settings -> Harbor Relay, paste the relayUrl, and re-enter the API token if you plan to manage from Harbor.",
+        "Keep this file safe and offline. Cloudflare shows API tokens only once at creation. Without this token, Marsa cannot stop, redeploy, or update this relay through its UI.",
+        "To restore: open Settings -> Marsa Relay, paste the relayUrl, and re-enter the API token if you plan to manage from Marsa.",
         "You can always delete the underlying Worker manually at dash.cloudflare.com -> Workers & Pages, even without this file.",
       ],
     };
@@ -77,7 +77,7 @@ export function TogetherRelayPanel({
       `harbor-relay-backup-${new Date().toISOString().slice(0, 10)}.json`,
       JSON.stringify(payload, null, 2),
       ["json"],
-      "Harbor relay backup",
+      "Marsa relay backup",
     );
   };
 
@@ -239,7 +239,7 @@ export function TogetherRelayPanel({
                   <div className="flex min-w-0 flex-col">
                     <span className="text-[13px] font-medium text-ink">{t("Backup credentials")}</span>
                     <span className="text-[11.5px] text-ink-subtle">
-                      {t("Cloudflare shows API tokens only once. Save a copy now or you'll lose the ability to stop or redeploy this relay from Harbor.")}
+                      {t("Cloudflare shows API tokens only once. Save a copy now or you'll lose the ability to stop or redeploy this relay from Marsa.")}
                     </span>
                   </div>
                   <button

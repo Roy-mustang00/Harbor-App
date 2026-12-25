@@ -261,7 +261,7 @@ export function tiersBlock(o: {
     title: t("Switch quality"),
     infoTitle: t("Quality labels come from addons"),
     infoBody: t(
-      "Each row's resolution badge is whatever the addon claimed. Some addons mislabel files: a 1080p or 4K tag on a brand-new theatrical release is often a CAM or TS rebadged. Harbor pushes obvious mismatches down the ranking, but if a top result looks suspicious, scroll the source list or pick the Theater Capture tier instead.",
+      "Each row's resolution badge is whatever the addon claimed. Some addons mislabel files: a 1080p or 4K tag on a brand-new theatrical release is often a CAM or TS rebadged. Marsa pushes obvious mismatches down the ranking, but if a top result looks suspicious, scroll the source list or pick the Theater Capture tier instead.",
     ),
     pills,
     tiers: o.tiers.map((tier) => {
@@ -417,7 +417,7 @@ export function ladderPanels(o: {
       "pk-noid",
       {
         look: "dashed",
-        body: "Harbor couldn't resolve a usable ID for this title. Add a TMDB key in Library settings or sign in to Stremio to broaden coverage.",
+        body: "Marsa couldn't resolve a usable ID for this title. Add a TMDB key in Library settings or sign in to Stremio to broaden coverage.",
         button: { id: "panel", label: "Open Library settings", style: "ink", icon: "arrow" },
       },
       "library",
@@ -447,14 +447,14 @@ export function ladderPanels(o: {
     const tip = anime
       ? "Anime sources are usually richer through Torrentio's anime config or AIOStreams. Make sure one is installed in Stremio."
       : isWeb
-        ? "On the web, Harbor can only reach addons that allow browser access (Torrentio, TorBox, Cinemeta). For unreleased titles, no source typically exists yet."
-        : "Try signing in to Stremio so Harbor can use your addon collection. Older or foreign titles often need Torrentio + a debrid addon to find anything.";
+        ? "On the web, Marsa can only reach addons that allow browser access (Torrentio, TorBox, Cinemeta). For unreleased titles, no source typically exists yet."
+        : "Try signing in to Stremio so Marsa can use your addon collection. Older or foreign titles often need Torrentio + a debrid addon to find anything.";
     panel(
       "pk-none",
       {
         look: "card",
         kicker: t("No source returned a stream"),
-        title: o.addonCount === 1 ? t("Harbor queried 1 addon and got nothing back") : t("Harbor queried {n} addons and got nothing back", { n: o.addonCount }),
+        title: o.addonCount === 1 ? t("Marsa queried 1 addon and got nothing back") : t("Marsa queried {n} addons and got nothing back", { n: o.addonCount }),
         titleSize: 28,
         body: tip,
         mono: `${t("Tried IDs:")} ${ids!.slice(0, 3).join(" · ")}${ids!.length > 3 ? ` · ${t("+{n} more", { n: ids!.length - 3 })}` : ""}`,
@@ -472,7 +472,7 @@ export function ladderPanels(o: {
         kicker: t("Not out yet"),
         title: o.meta.name,
         titleSize: 34,
-        body: t("No clean release has surfaced yet. This may be too new. Harbor's filters dropped everything that came back as wrong-movie noise."),
+        body: t("No clean release has surfaced yet. This may be too new. Marsa's filters dropped everything that came back as wrong-movie noise."),
         button: o.forceShowAll ? null : { id: "panel", label: t("Show everything anyway"), style: "outline" },
         note: o.forceShowAll ? t("Filters off · still empty") : null,
       },
@@ -488,7 +488,7 @@ export function ladderPanels(o: {
         kicker: `${o.rawCount} ${t("sources · 0 made it through")}`,
         title: t("Strict filters dropped everything"),
         titleSize: 34,
-        body: t("Harbor blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight."),
+        body: t("Marsa blocks suspicious files and mismatched releases by default. For older shows and unusual titles this is sometimes too tight."),
         pills: groupRejections(o.result?.rejected ?? []).slice(0, 4).map((g) => `${g.count} ${g.label}`),
         button: strict ? { id: "panel", label: t("Search wider"), style: "ink" } : null,
         note: strict ? null : t("Wide search · still empty"),
@@ -509,7 +509,7 @@ export function ladderPanels(o: {
             ? t("Clean releases for this title haven't surfaced yet. The result below may not match the title you're looking for, so confirm the filename and size before playing.")
             : t("Clean releases for this title are still scarce. Confirm the filename and size before playing.")) +
           (offer
-            ? ` ${dropped === 1 ? t("Harbor dropped 1 suspicious or mismatched result.") : t("Harbor dropped {n} suspicious or mismatched results.", { n: dropped })}`
+            ? ` ${dropped === 1 ? t("Marsa dropped 1 suspicious or mismatched result.") : t("Marsa dropped {n} suspicious or mismatched results.", { n: dropped })}`
             : ""),
         button: offer ? { id: "panel", label: t("Show everything anyway"), style: "amber" } : null,
       },
@@ -536,10 +536,10 @@ export const stages = {
     const title = meta.name ?? "this title";
     return {
       look: "dialog",
-      kicker: "Harbor",
+      kicker: "Marsa",
       title: t("No streaming sources yet"),
       titleSize: 24,
-      body: `${t("Harbor needs at least one streaming source before it can play")} ${title}${t(". Pick one of the options below to get set up.")}`,
+      body: `${t("Marsa needs at least one streaming source before it can play")} ${title}${t(". Pick one of the options below to get set up.")}`,
       bullets: [t("· Install a stream addon (Torrentio, Comet, MediaFusion)."), t("· Add a debrid key (TorBox, Real-Debrid, AllDebrid, Premiumize, Debrid-Link).")],
       buttons: [
         { id: "addons", label: t("Browse addons"), style: "ink" },
@@ -559,7 +559,7 @@ export const stages = {
       backdrop: backdrop ? [backdrop] : [],
       title: t("Stream this via peer-to-peer?"),
       titleSize: 40,
-      body: t("This source isn't cached on your debrid, so Harbor would pull it directly from peers. It can take a moment to start and may buffer on low-seed torrents."),
+      body: t("This source isn't cached on your debrid, so Marsa would pull it directly from peers. It can take a moment to start and may buffer on low-seed torrents."),
       box: {
         title: stream.parsedTitle || stream.title || stream.name || "This source",
         seeders: stream.seeders != null ? `${stream.seeders} ${t("seeders")}` : null,
@@ -606,10 +606,10 @@ export const stages = {
     const title = meta.name ?? "this title";
     return {
       look: "dialog",
-      kicker: "Harbor",
+      kicker: "Marsa",
       title: t("We could not find a working stream"),
       titleSize: 24,
-      body: `${t("Harbor checked every available source for")} ${title}${episode ? ` ${epCode(episode)}` : ""} ${t("and none of them played. The most common reasons:")}`,
+      body: `${t("Marsa checked every available source for")} ${title}${episode ? ` ${epCode(episode)}` : ""} ${t("and none of them played. The most common reasons:")}`,
       bullets: [
         t("· A debrid key (TorBox, Real-Debrid, etc.) is missing or expired."),
         t("· No stream addon is installed yet (Torrentio, MediaFusion, Comet)."),

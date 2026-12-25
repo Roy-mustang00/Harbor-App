@@ -44,7 +44,7 @@ export function PickerEmptyLadder({
     <>
       {addonsSettled && (!streamIds || streamIds.length === 0) && (
         <EmptyState
-          message="Harbor couldn't resolve a usable ID for this title. Add a TMDB key in Library settings or sign in to Stremio to broaden coverage."
+          message="Marsa couldn't resolve a usable ID for this title. Add a TMDB key in Library settings or sign in to Stremio to broaden coverage."
           action={{ label: "Open Library settings", onClick: onOpenLibrarySettings }}
         />
       )}
@@ -88,7 +88,7 @@ export function PickerEmptyLadder({
                 ? t("Clean releases for this title haven't surfaced yet. The result below may not match the title you're looking for, so confirm the filename and size before playing.")
                 : t("Clean releases for this title are still scarce. Confirm the filename and size before playing.")}
               {rawCount - allCount > 0 && !forceShowAll
-                ? ` ${rawCount - allCount === 1 ? t("Harbor dropped 1 suspicious or mismatched result.") : t("Harbor dropped {n} suspicious or mismatched results.", { n: rawCount - allCount })}`
+                ? ` ${rawCount - allCount === 1 ? t("Marsa dropped 1 suspicious or mismatched result.") : t("Marsa dropped {n} suspicious or mismatched results.", { n: rawCount - allCount })}`
                 : ""}
             </p>
           </div>

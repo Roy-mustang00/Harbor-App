@@ -21,7 +21,7 @@ export function RelaySection({
         className="animate-in fade-in slide-in-from-left-3 rtl:slide-in-from-right-3 duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)]"
       >
         <Section
-          title="Harbor Relay"
+          title="Marsa Relay"
           subtitle={t("A Cloudflare Worker on your own account that hosts your Watch Together rooms.")}
         >
           <TogetherRelayPanel

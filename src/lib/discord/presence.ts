@@ -95,10 +95,10 @@ function computeBase(): Base {
   }
   if (browse && config.showWhenBrowsing) {
     if (config.hideTitle)
-      return { payload: { details: "Browsing Harbor" }, key: "browse:hide" };
+      return { payload: { details: "Browsing Marsa" }, key: "browse:hide" };
     return {
       payload: {
-        details: browse.details ?? "Browsing Harbor",
+        details: browse.details ?? "Browsing Marsa",
         state: browse.state,
         posterUrl: (config.showPoster && browse.largeImage) || undefined,
         largeText: browse.largeText ?? browse.details,
@@ -118,7 +118,7 @@ function compute(): Computed {
     const headcount = Math.max(1, party.size);
     const payload: Record<string, unknown> = base ? { ...base.payload } : {};
     let context = base && !config.hideTitle ? (payload.details as string | undefined) : undefined;
-    if (context && context.startsWith("Browsing Harbor")) context = undefined;
+    if (context && context.startsWith("Browsing Marsa")) context = undefined;
     if (context && playback && !config.hideTitle) {
       const sub = payload.state as string | undefined;
       if (sub) context = `${context} · ${sub}`;

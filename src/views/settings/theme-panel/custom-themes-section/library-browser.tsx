@@ -86,7 +86,7 @@ export function LibraryBrowser({
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 sm:px-10 sm:py-10">
         <div className="mx-auto flex max-w-[1280px] flex-col gap-12">
           {featured.length > 0 && (
-            <BrowserSection title={t("Featured")} subtitle={t("Hand-picked reskins from the Harbor crew.")}>
+            <BrowserSection title={t("Featured")} subtitle={t("Hand-picked reskins from the Marsa crew.")}>
               <BrowserGrid
                 entries={featured}
                 activeId={activeId}
@@ -99,7 +99,7 @@ export function LibraryBrowser({
           )}
 
           {builtIn.length > 0 && (
-            <BrowserSection title={t("Built-in")} subtitle={t("Ships with Harbor. Always available.")}>
+            <BrowserSection title={t("Built-in")} subtitle={t("Ships with Marsa. Always available.")}>
               <BrowserGrid
                 entries={builtIn}
                 activeId={activeId}

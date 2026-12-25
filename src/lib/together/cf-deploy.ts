@@ -13,7 +13,7 @@ export type DeployResult = {
 };
 
 const NOT_NATIVE_MSG =
-  "Relay deploy is only available in the Harbor desktop and Android apps. Open Harbor outside the browser to continue.";
+  "Relay deploy is only available in the Harbor desktop and Android apps. Open Marsa outside the browser to continue.";
 
 const hasTauri = () =>
   typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);

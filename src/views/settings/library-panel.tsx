@@ -283,7 +283,7 @@ export function LibraryPanel({
 
       <Section
         title={t("Continue Watching screenshots")}
-        subtitle={t("When you back out of a title, Harbor saves a frame so the Continue Watching card looks like the spot you left. Tune how long they stick around, or wipe them all.")}
+        subtitle={t("When you back out of a title, Marsa saves a frame so the Continue Watching card looks like the spot you left. Tune how long they stick around, or wipe them all.")}
       >
         <RetentionPicker
           value={settings.cwSnapshotRetentionDays}
@@ -294,14 +294,14 @@ export function LibraryPanel({
 
       <Section
         title={t("Region & language")}
-        subtitle={t("Used for streaming availability and the Now Playing release window. Pick a country and Harbor can match the interface, metadata, and subtitle languages to it.")}
+        subtitle={t("Used for streaming availability and the Now Playing release window. Pick a country and Marsa can match the interface, metadata, and subtitle languages to it.")}
       >
         <RegionField />
       </Section>
 
       <Section
         title={t("Metadata providers")}
-        subtitle={t("A free TMDB key is highly recommended. It unlocks the full Harbor experience. The rest are optional, and Cinemeta works out of the box without any.")}
+        subtitle={t("A free TMDB key is highly recommended. It unlocks the full Marsa experience. The rest are optional, and Cinemeta works out of the box without any.")}
       >
         <KeyField
           label={t("TMDB · catalogs and rails")}
@@ -330,7 +330,7 @@ export function LibraryPanel({
           }
           help={
             <>
-              {t("Highly recommended. This is what gives you the full Harbor experience: Popular, Trending, In Theaters, and per-service rails. Free at")}{" "}
+              {t("Highly recommended. This is what gives you the full Marsa experience: Popular, Trending, In Theaters, and per-service rails. Free at")}{" "}
               <ExtLink href="https://www.themoviedb.org/settings/api">
                 themoviedb.org/settings/api
               </ExtLink>
@@ -621,7 +621,7 @@ export function LibraryPanel({
             )}
             <ToggleRow
               label={t("Show watched marks")}
-              sub={t("A small check on the posters of movies and shows you've finished, and on watched episodes. Follows Harbor's own history and your Stremio library, plus Trakt when it's connected.")}
+              sub={t("A small check on the posters of movies and shows you've finished, and on watched episodes. Follows Marsa's own history and your Stremio library, plus Trakt when it's connected.")}
               value={settings.showWatchedMarks}
               onChange={(v) => update({ showWatchedMarks: v })}
             />
@@ -986,7 +986,7 @@ function HomeModePicker({
   const options: Array<{ id: "harbor" | "classic"; label: string; sub: string; img: string }> = [
     {
       id: "harbor",
-      label: "Harbor curated",
+      label: "Marsa curated",
       sub: "Hero carousel, Top 10, Trending, In Theaters, per-service rails. Addon catalogs append underneath, deduped.",
       img: harborStyleImg,
     },

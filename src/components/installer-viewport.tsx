@@ -401,11 +401,11 @@ function InstallerViewport({
         {pageRefused && (
           <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-canvas px-6 text-center">
             <p className="text-[14px] font-semibold text-ink">
-              {title} {t("can't open inside Harbor.")}
+              {title} {t("can't open inside Marsa.")}
             </p>
             <p className="max-w-[44ch] text-[12.5px] leading-relaxed text-ink-muted">
               {PHONE
-                ? t("This setup page doesn't allow being shown inside another app. Open it in your browser and set it up there. When you tap its Install button, choose Harbor if Android asks which app to use.")
+                ? t("This setup page doesn't allow being shown inside another app. Open it in your browser and set it up there. When you tap its Install button, choose Marsa if Android asks which app to use.")
                 : t("Open it in a regular browser, set it up there, then come back and paste the install link below.")}
             </p>
             <button
@@ -456,7 +456,7 @@ function InstallerViewport({
               </li>
               <li className="flex gap-2.5">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-bold text-accent">2</span>
-                <span><Interpolate text={t("Page not showing? Open it in your browser, set it up there, tap {b1} and choose {b2}.")} values={{ b1: <b className="text-ink">Install</b>, b2: <b className="text-ink">Harbor</b> }} /></span>
+                <span><Interpolate text={t("Page not showing? Open it in your browser, set it up there, tap {b1} and choose {b2}.")} values={{ b1: <b className="text-ink">Install</b>, b2: <b className="text-ink">Marsa</b> }} /></span>
               </li>
               <li className="flex gap-2.5">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/15 text-[11px] font-bold text-accent">3</span>

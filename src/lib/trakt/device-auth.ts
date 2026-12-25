@@ -9,7 +9,7 @@ const baseHeaders = (): HeadersInit => ({
 
 /** Shown (translated) when Trakt refuses the user's own Client ID. */
 export const CUSTOM_KEYS_REFUSED =
-  "Trakt didn't accept your Client ID. Check it in Settings → Trakt, or switch back to Harbor's keys.";
+  "Trakt didn't accept your Client ID. Check it in Settings → Trakt, or switch back to Marsa's keys.";
 
 export async function requestDeviceCode(): Promise<DeviceCode> {
   const keys = getTraktKeys();

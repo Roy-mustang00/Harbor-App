@@ -249,7 +249,7 @@ export function AddonDetail({
       reveal: manifestVisible ? t("Hide") : t("Reveal"),
       copy: manifestVisible ? (copied === "https" ? t("Copied") : t("Copy")) : null,
       hint: manifestVisible ? null : t("Hidden by default. Manifest paths often carry API keys (debrid tokens, OMDB keys, etc.) you don't want over a shoulder."),
-      foot: t("Stremio addon, packaged into Harbor's catalog."),
+      foot: t("Stremio addon, packaged into Marsa's catalog."),
       credit: `${t("Version and capabilities come straight from the addon's manifest. Ratings and categories come from the")} stremio-addons.net ${t("community API. Star, browse, and contribute on their site.")}`,
     },
     onTap: (what) => {
@@ -539,7 +539,7 @@ export function AddonDetail({
           </div>
           <div className="mt-10 flex flex-col items-center gap-2 border-t border-edge-soft pt-6 text-center">
             <p className="text-[12px] text-ink-subtle">
-              {t("Stremio addon, packaged into Harbor's catalog.")}
+              {t("Stremio addon, packaged into Marsa's catalog.")}
             </p>
             <p className="text-[11.5px] leading-relaxed text-ink-subtle">
               {t("Version and capabilities come straight from the addon's manifest. Ratings and categories come from the")}{" "}

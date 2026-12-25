@@ -285,7 +285,7 @@ export function EditorView({
     <div className="flex w-full max-w-[640px] flex-col gap-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="flex flex-col items-center gap-0.5">
         <span className="text-[10.5px] font-bold uppercase tracking-[0.32em] text-ink-subtle">
-          {t("Harbor identity")}
+          {t("Marsa identity")}
         </span>
         <h1 className="font-display text-[26px] font-medium leading-tight tracking-tight text-ink">
           {editing ? t("Edit {name}", { name: editing.name }) : t("profile.new")}

@@ -464,8 +464,8 @@ export function EmptyWatchlist({ connected }: { connected: boolean }) {
       <h2 className="text-[16px] font-semibold text-ink">{t("Your watchlist is empty")}</h2>
       <p className="max-w-md text-[13px] leading-relaxed text-ink-muted">
         {isPhoneLayout()
-          ? t("Long-press any title in Harbor or tap \"Add to Watchlist\" on its detail page to save it here.")
-          : t("Right-click any title in Harbor or hit \"Add to Watchlist\" on its detail page to save it here.")}
+          ? t("Long-press any title in Marsa or tap \"Add to Watchlist\" on its detail page to save it here.")
+          : t("Right-click any title in Marsa or hit \"Add to Watchlist\" on its detail page to save it here.")}
         {connected
           ? t(" Anything you save also syncs to your Trakt account.")
           : t(" Connect Trakt in Settings to sync this list across devices.")}

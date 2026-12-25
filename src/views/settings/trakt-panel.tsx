@@ -65,7 +65,7 @@ export function TraktPanel() {
               {t("Connect your Trakt account")}
             </h2>
             <p className="text-[13.5px] leading-relaxed text-ink-muted">
-              {t("Track everything you watch, see your watchlist, and get personalized recommendations on Harbor's home page. Free at trakt.tv.")}
+              {t("Track everything you watch, see your watchlist, and get personalized recommendations on Marsa's home page. Free at trakt.tv.")}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -88,7 +88,7 @@ export function TraktPanel() {
       ) : (
         <Section
           title={t("Connected")}
-          subtitle={t("Harbor will scrobble your playback to Trakt and sync your watchlist.")}
+          subtitle={t("Marsa will scrobble your playback to Trakt and sync your watchlist.")}
         >
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-xl border border-edge-soft bg-canvas/40 px-4 py-3">
             <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -127,8 +127,8 @@ export function TraktPanel() {
           </div>
           {traktAvatar && (
             <ToggleRow
-              label={t("Use my Trakt avatar as my Harbor avatar")}
-              sub={t("Wear your Trakt profile picture across Harbor instead of the default.")}
+              label={t("Use my Trakt avatar as my Marsa avatar")}
+              sub={t("Wear your Trakt profile picture across Marsa instead of the default.")}
               value={settings.useTraktAvatar}
               onChange={toggleTraktAvatar}
               leading={
@@ -182,7 +182,7 @@ export function TraktPanel() {
       )}
 
       <OwnKeysSection
-        subtitle={t("Sign in through Harbor's built-in Trakt app, or through an app you register on Trakt yourself so your sign-in doesn't depend on Harbor's keys.")}
+        subtitle={t("Sign in through Marsa's built-in Trakt app, or through an app you register on Trakt yourself so your sign-in doesn't depend on Marsa's keys.")}
         mode={keyConfig.mode}
         saved={{ clientId: keyConfig.clientId, clientSecret: keyConfig.clientSecret }}
         inputs={[

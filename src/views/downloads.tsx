@@ -228,7 +228,7 @@ function BackgroundRunCard({ busy }: { busy: boolean }) {
     <div className="mb-5 flex items-center gap-3 rounded-2xl border border-accent/25 bg-accent/10 px-4 py-3">
       <BatteryCharging size={20} className="shrink-0 text-accent" strokeWidth={2} />
       <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-ink-muted">
-        {t("Downloads keep going when you leave the app. If your phone still stops them, let Harbor run without battery limits.")}
+        {t("Downloads keep going when you leave the app. If your phone still stops them, let Marsa run without battery limits.")}
       </p>
       <button
         type="button"
@@ -410,7 +410,7 @@ export function DownloadsView() {
       notices.push({
         id: "battery",
         icon: "battery",
-        text: t("Downloads keep going when you leave the app. If your phone still stops them, let Harbor run without battery limits."),
+        text: t("Downloads keep going when you leave the app. If your phone still stops them, let Marsa run without battery limits."),
         action: t("Allow"),
         actionOn: true,
         accent: true,

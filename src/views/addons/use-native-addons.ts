@@ -437,7 +437,7 @@ export function useNativeAddons(o: {
       panel("ad-signin", {
         look: "warn",
         title: t("Sign in to sync your addons across devices"),
-        body: t("Anything you install in Harbor pushes back to your Stremio account so it shows up on your other devices too. Sign in from More → Settings → Account."),
+        body: t("Anything you install in Marsa pushes back to your Stremio account so it shows up on your other devices too. Sign in from More → Settings → Account."),
       });
     }
     const hero = o.hero;
@@ -555,7 +555,7 @@ export function useNativeAddons(o: {
           look: "dashed",
           title: t("No velocity data yet"),
           titleSize: 18,
-          body: t("Trending tracks star growth across your Harbor visits. Open the addons page again tomorrow and the top risers will appear here."),
+          body: t("Trending tracks star growth across your Marsa visits. Open the addons page again tomorrow and the top risers will appear here."),
         });
       }
       rising.forEach((r, i) => communityRow(r.addon, i, { delta: r.delta, window: r.window }));

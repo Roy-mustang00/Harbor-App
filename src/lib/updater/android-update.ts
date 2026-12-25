@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { androidApi, androidFetch } from "@/lib/android";
 
 /** Where the app's releases are published. */
-export const RELEASES_REPO = "Roy-mustang00/Harbor-App";
+export const RELEASES_REPO = "Roy-mustang00/Marsa-App";
 
 export type AndroidUpdateState = {
   status: "idle" | "checking" | "uptodate" | "available" | "error";

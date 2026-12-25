@@ -38,7 +38,7 @@ export function P2pConfirmModal({
           {t("Stream this via peer-to-peer?")}
         </h1>
         <p className="max-w-xl text-[14.5px] leading-relaxed text-white/75">
-          {t("This source isn't cached on your debrid, so Harbor would pull it directly from peers. It can take a moment to start and may buffer on low-seed torrents.")}
+          {t("This source isn't cached on your debrid, so Marsa would pull it directly from peers. It can take a moment to start and may buffer on low-seed torrents.")}
         </p>
         <div className="flex max-w-xl flex-col items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.06] px-5 py-3.5">
           <span className="line-clamp-2 font-mono text-[13px] text-white/90">{title}</span>

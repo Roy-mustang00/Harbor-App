@@ -51,16 +51,16 @@ const SECTION_META: Record<SectionId, { label: string; sub: string }> = {
     sub: "Connect your Simkl account to mark what you finish as watched and sync your plan-to-watch list across apps.",
   },
   relay: {
-    label: "Harbor Relay",
+    label: "Marsa Relay",
     sub: "A Cloudflare Worker on your own account that hosts your Watch Together rooms.",
   },
   streaming: {
     label: "Streaming sources",
-    sub: "How Harbor finds and resolves playable streams. Debrid keys and addon installs live here.",
+    sub: "How Marsa finds and resolves playable streams. Debrid keys and addon installs live here.",
   },
   p2p: {
     label: "P2P & servers",
-    sub: "Harbor's built-in peer-to-peer engine, its self-test, and any streaming server you point it at.",
+    sub: "Marsa's built-in peer-to-peer engine, its self-test, and any streaming server you point it at.",
   },
   language: {
     label: "Languages",
@@ -84,11 +84,11 @@ const SECTION_META: Record<SectionId, { label: string; sub: string }> = {
   },
   hotkeys: {
     label: "Hotkeys",
-    sub: "Every shortcut Harbor responds to. Click a binding to rebind it.",
+    sub: "Every shortcut Marsa responds to. Click a binding to rebind it.",
   },
   theme: {
     label: "Theme & appearance",
-    sub: "Color presets, custom backgrounds, and the font pair Harbor renders in.",
+    sub: "Color presets, custom backgrounds, and the font pair Marsa renders in.",
   },
   webhooks: {
     label: "Webhooks",

@@ -53,8 +53,8 @@ const downloads: Record<string, string> = {
   "{shown} of {total} file from your computer": "{shown} من {total} ملف من جهازك",
   "{shown} of {total} files from your computer": "{shown} من {total} ملف من جهازك",
 
-  "Point Harbor at a folder. We scan it for movies and shows, parse titles from filenames, and enrich them with TMDB so they look the same as everything else here. We just remember the path; nothing is copied or moved.":
-    "وجّه Harbor إلى مجلد. نفحصه بحثًا عن الأفلام والمسلسلات، ونستخرج العناوين من أسماء الملفات، ونُثريها بـ TMDB لتبدو مثل كل شيء آخر هنا. نتذكّر المسار فقط؛ لا يُنسخ أو يُنقل شيء.",
+  "Point Marsa at a folder. We scan it for movies and shows, parse titles from filenames, and enrich them with TMDB so they look the same as everything else here. We just remember the path; nothing is copied or moved.":
+    "وجّه Marsa إلى مجلد. نفحصه بحثًا عن الأفلام والمسلسلات، ونستخرج العناوين من أسماء الملفات، ونُثريها بـ TMDB لتبدو مثل كل شيء آخر هنا. نتذكّر المسار فقط؛ لا يُنسخ أو يُنقل شيء.",
   "No video files found in that folder.": "لم يُعثر على ملفات فيديو في ذلك المجلد.",
   "Couldn't scan that folder.": "تعذّر فحص ذلك المجلد.",
   "Couldn't open this file": "تعذّر فتح هذا الملف",
@@ -99,7 +99,7 @@ const downloads: Record<string, string> = {
   "Downloads also use mobile data.": "التحميلات تستخدم بيانات الجوال أيضاً.",
   "Use mobile data": "استخدم بيانات الجوال",
   "Wi-Fi only": "واي فاي فقط",
-  "Downloads keep going when you leave the app. If your phone still stops them, let Harbor run without battery limits.": "التحميلات تكمل لما تطلع من التطبيق. إذا جوالك يوقفها، اسمح لـ Harbor يشتغل بدون قيود البطارية.",
+  "Downloads keep going when you leave the app. If your phone still stops them, let Marsa run without battery limits.": "التحميلات تكمل لما تطلع من التطبيق. إذا جوالك يوقفها، اسمح لـ Marsa يشتغل بدون قيود البطارية.",
   "Allow": "سماح",
   "Finding sources · {title} · {n}/{total}": "البحث عن مصادر · {title} · {n}/{total}",
   "Stop": "إيقاف",
@@ -117,7 +117,7 @@ const downloads: Record<string, string> = {
   "This source wasn't ready: it sent a short placeholder, not the video. Delete it and pick another source.": "هذا المصدر لم يكن جاهزًا: أرسل مقطعًا قصيرًا بدل الفيديو. احذفه واختر مصدرًا آخر.",
   "This source isn't ready: it returned a short placeholder instead of the video. Pick another source.": "هذا المصدر غير جاهز: أرسل مقطعًا قصيرًا بدل الفيديو. اختر مصدرًا آخر.",
   "Download the best source": "نزّل أفضل مصدر",
-  "Harbor checks the sources in order and saves the first one that is ready. Or choose one below.": "يفحص Harbor المصادر بالترتيب ويحفظ أول مصدر جاهز. أو اختر مصدرًا من القائمة.",
+  "Marsa checks the sources in order and saves the first one that is ready. Or choose one below.": "يفحص Marsa المصادر بالترتيب ويحفظ أول مصدر جاهز. أو اختر مصدرًا من القائمة.",
   "Looking for a source that is ready…": "جارٍ البحث عن مصدر جاهز…",
   "None of the sources is ready to download right now. Try again later or pick one yourself.": "لا يوجد مصدر جاهز للتنزيل الآن. جرّب لاحقًا أو اختر مصدرًا بنفسك.",
 };

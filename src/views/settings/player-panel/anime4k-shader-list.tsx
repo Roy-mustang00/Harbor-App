@@ -60,7 +60,7 @@ export function Anime4kShaderList() {
         <div className="flex flex-col gap-0.5">
           <span className="text-[14px] font-semibold text-ink">{t("Anime4K presets")}</span>
           <span className="text-[12.5px] leading-snug text-ink-subtle">
-            {t("GPU shaders that sharpen lines and clean up gradients on anime as it plays. Pick a mode, Harbor handles the shaders.")}
+            {t("GPU shaders that sharpen lines and clean up gradients on anime as it plays. Pick a mode, Marsa handles the shaders.")}
           </span>
         </div>
       </div>
@@ -68,7 +68,7 @@ export function Anime4kShaderList() {
       {!folder ? (
         <div className="flex flex-col gap-3 rounded-xl border border-edge-soft bg-canvas/50 px-4 py-4">
           <span className="text-[12.5px] leading-snug text-ink-muted">
-            {t("One-time setup downloads the shader pack (about 1 MB) into Harbor. No files to hunt down.")}
+            {t("One-time setup downloads the shader pack (about 1 MB) into Marsa. No files to hunt down.")}
           </span>
           {error && (
             <span className="rounded-lg bg-danger/15 px-3 py-2 text-[12px] text-danger ring-1 ring-danger/30">

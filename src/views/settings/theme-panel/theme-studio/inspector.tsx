@@ -71,7 +71,7 @@ export function Inspector({
                 onSeed={onSeed}
               />
             </Group>
-            <Group title="Colors" sub="Every surface in Harbor maps to one of these.">
+            <Group title="Colors" sub="Every surface in Marsa maps to one of these.">
               <ColorsGrid colors={draft.colors} onChange={(colors) => onPatch({ colors })} />
             </Group>
             <Group title="Cards" sub="How thumbnails and panels render." defaultOpen={false}>

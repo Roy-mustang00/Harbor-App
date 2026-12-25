@@ -46,7 +46,7 @@ export function CrashScreen() {
       role="alert"
       style={{ position: "fixed", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 24, background: "#111213", color: "#ececee", fontFamily: "system-ui, sans-serif", textAlign: "center" }}
     >
-      <p style={{ fontSize: 16, fontWeight: 600, maxWidth: 360, lineHeight: 1.5 }}>{t("Harbor ran into a problem and couldn't show this screen. Reload to continue.")}</p>
+      <p style={{ fontSize: 16, fontWeight: 600, maxWidth: 360, lineHeight: 1.5 }}>{t("Marsa ran into a problem and couldn't show this screen. Reload to continue.")}</p>
       <button
         type="button"
         onClick={() => window.location.reload()}

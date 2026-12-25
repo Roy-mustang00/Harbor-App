@@ -53,15 +53,15 @@ export function SvpSection() {
   return (
     <Section
       title={t("SVP frame interpolation")}
-      subtitle={t("Genuine 48/60fps motion on anime, rendered right inside Harbor's player. SVP supplies the engine (VapourSynth + svpflow) and runs in your tray for licensing; Harbor's own player applies the interpolation, so it stays embedded and fully under your control. One-time install, then flip it on.")}
+      subtitle={t("Genuine 48/60fps motion on anime, rendered right inside Marsa's player. SVP supplies the engine (VapourSynth + svpflow) and runs in your tray for licensing; Marsa's own player applies the interpolation, so it stays embedded and fully under your control. One-time install, then flip it on.")}
     >
       <Step n={1} title={t("SVP (free)")} ok={ready}>
         <p className="text-[12.5px] leading-relaxed text-ink-muted">
           {ready
-            ? t("Installed and detected. Harbor found its interpolation engine and will drive it directly.")
+            ? t("Installed and detected. Marsa found its interpolation engine and will drive it directly.")
             : installed
-              ? t("SVP is installed but Harbor couldn't find its engine files (svpflow + VapourSynth). Try repairing the SVP install, or reopen SVP once.")
-              : t("Install SVP once (the free tier is enough). It bundles VapourSynth + svpflow; Harbor reuses them, no extra setup.")}
+              ? t("SVP is installed but Marsa couldn't find its engine files (svpflow + VapourSynth). Try repairing the SVP install, or reopen SVP once.")
+              : t("Install SVP once (the free tier is enough). It bundles VapourSynth + svpflow; Marsa reuses them, no extra setup.")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {installed ? (
@@ -84,8 +84,8 @@ export function SvpSection() {
         label={t("Enable SVP")}
         sub={
           ready
-            ? t("Harbor's player applies the interpolation itself, embedded like normal playback, and starts SVP Manager in the tray for licensing. Restart playback to apply. If video goes black or won't start, turn this off.")
-            : t("Finish the install above first. Flipping this on now won't do anything until Harbor can find SVP's engine.")
+            ? t("Marsa's player applies the interpolation itself, embedded like normal playback, and starts SVP Manager in the tray for licensing. Restart playback to apply. If video goes black or won't start, turn this off.")
+            : t("Finish the install above first. Flipping this on now won't do anything until Marsa can find SVP's engine.")
         }
         value={settings.playerSvp}
         onChange={(v) => void onToggle(v)}

@@ -656,7 +656,7 @@ export function PlayPicker({
             ? tt("Looking for a source that is ready…")
             : bestFailed
               ? bestFailText
-              : tt("Harbor checks the sources in order and saves the first one that is ready. Or choose one below."),
+              : tt("Marsa checks the sources in order and saves the first one that is ready. Or choose one below."),
           icon: "download",
           tone: bestFailed ? "danger" : bestReady ? "accent" : "plain",
           busy: bestBusy,
@@ -1018,7 +1018,7 @@ export function PlayPicker({
                   ? t("Looking for a source that is ready…")
                   : bestFailed
                     ? bestFailText
-                    : t("Harbor checks the sources in order and saves the first one that is ready. Or choose one below.")}
+                    : t("Marsa checks the sources in order and saves the first one that is ready. Or choose one below.")}
               </span>
             </span>
           </button>
