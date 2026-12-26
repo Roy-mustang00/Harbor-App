@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.1.8", note: "When Stremio refuses to sync an addon, Marsa now shows Stremio's own reason." },
   { version: "1.1.7", note: "Addons Stremio won't sync (too large for the account) now say why instead of staying local silently." },
   { version: "1.1.6", note: "Updates now download and install inside the app, no browser trip." },
   { version: "1.1.5", note: "Fixed the update checker address broken by the Marsa renaming." },

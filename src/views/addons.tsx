@@ -58,6 +58,8 @@ type BrowseModeId = "top" | "new" | "rising";
 
 /** Toast after an install: a failed Stremio sync says why, instead of a plain "Installed". */
 function installToastText(t: ReturnType<typeof useT>, result: InstallResult): string {
+  if (result.syncErrorMessage)
+    return t("Kept on this device — Stremio said: {message}", { message: result.syncErrorMessage });
   if (result.syncError === "too-large")
     return t("Too large to sync to your Stremio account — kept on this device");
   if (result.syncError === "failed")

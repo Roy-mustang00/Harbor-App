@@ -73,17 +73,39 @@ export function addonAccepts(addon: Addon, resource: string, type: string, id: s
 }
 
 async function call<T>(path: string, body: object): Promise<T | null> {
+  return (await callDetailed<T>(path, body)).result;
+}
+
+/**
+ * Like call(), but keeps Stremio's own reason for a failure: the API answers
+ * { error: { message } } (e.g. "AddonsPushedToAPI: Max descriptor size reached"),
+ * sometimes with a 200, and call() used to throw that away.
+ */
+async function callDetailed<T>(
+  path: string,
+  body: object,
+): Promise<{ result: T | null; error: string | null }> {
   try {
     const res = await fetch(`${STREMIO_API}/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) return null;
-    const json = await res.json();
-    return (json.result ?? null) as T | null;
+    const json = (await res.json().catch(() => null)) as {
+      result?: unknown;
+      error?: { message?: unknown } | string;
+    } | null;
+    const raw =
+      typeof json?.error === "string"
+        ? json.error
+        : typeof json?.error?.message === "string"
+          ? json.error.message
+          : null;
+    const error = raw?.trim() ? raw.trim().slice(0, 160) : null;
+    if (!res.ok || error) return { result: null, error };
+    return { result: (json?.result ?? null) as T | null, error: null };
   } catch {
-    return null;
+    return { result: null, error: null };
   }
 }
 
@@ -113,8 +135,16 @@ export async function userAddons(authKey: string): Promise<Addon[]> {
 }
 
 export async function setUserAddons(authKey: string, addons: Addon[]): Promise<boolean> {
+  return (await setUserAddonsDetailed(authKey, addons)).ok;
+}
+
+/** setUserAddons, but with Stremio's error message when the write is refused. */
+export async function setUserAddonsDetailed(
+  authKey: string,
+  addons: Addon[],
+): Promise<{ ok: boolean; error: string | null }> {
   forgetUserAddonsCache();
-  const result = await call<{ success?: boolean }>("addonCollectionSet", {
+  const { result, error } = await callDetailed<{ success?: boolean }>("addonCollectionSet", {
     authKey,
     type: "user",
     addons: addons.map((a) => {
@@ -130,7 +160,7 @@ export async function setUserAddons(authKey: string, addons: Addon[]): Promise<b
       };
     }),
   });
-  return result != null;
+  return { ok: result != null, error };
 }
 
 export async function getUserAddonsRaw(authKey: string): Promise<Addon[] | null> {

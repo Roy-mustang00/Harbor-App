@@ -226,8 +226,11 @@ function InstallerViewport({
           kind: "success",
           name,
           logo,
-          note:
-            result.syncError === "too-large"
+          note: result.syncErrorMessage
+            ? t("Kept on this device — Stremio said: {message}", {
+                message: result.syncErrorMessage,
+              })
+            : result.syncError === "too-large"
               ? t("Too large to sync to your Stremio account — kept on this device")
               : result.syncError === "failed"
                 ? t("Couldn't sync to your Stremio account — kept on this device")

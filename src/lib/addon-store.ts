@@ -1,6 +1,6 @@
 import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { readActiveStremioAuthKey } from "./auth";
-import { getUserAddonsRaw, setUserAddons, type Addon } from "./addons";
+import { getUserAddonsRaw, setUserAddons, setUserAddonsDetailed, type Addon } from "./addons";
 import { applyOrderToItems } from "./addons-store/reorder";
 
 const STORAGE_KEY = "harbor.installed-addons";
@@ -49,7 +49,9 @@ export type AddonSyncError = "too-large" | "failed";
 // to stay local with no explanation. A manifest this big is the likely cause of a failed sync.
 const STREMIO_MANIFEST_LIMIT_BYTES = 40_000;
 
-function syncErrorFor(addon: Addon): AddonSyncError {
+function syncErrorFor(addon: Addon, serverMessage?: string | null): AddonSyncError {
+  // Stremio's own words beat guessing from the manifest size.
+  if (serverMessage && /max descriptor|too large|size/i.test(serverMessage)) return "too-large";
   try {
     return JSON.stringify(addon.manifest).length > STREMIO_MANIFEST_LIMIT_BYTES
       ? "too-large"
@@ -62,11 +64,11 @@ function syncErrorFor(addon: Addon): AddonSyncError {
 async function pushToStremio(
   addon: Addon,
   mode: "install" | "uninstall",
-): Promise<{ ok: boolean; syncError: AddonSyncError | null }> {
+): Promise<{ ok: boolean; syncError: AddonSyncError | null; syncErrorMessage: string | null }> {
   const authKey = readAuthKey();
   // Signed out: local-only is the expected state, not a sync failure.
-  if (!authKey) return { ok: true, syncError: null };
-  const fail = { ok: false, syncError: syncErrorFor(addon) };
+  if (!authKey) return { ok: true, syncError: null, syncErrorMessage: null };
+  const fail = { ok: false, syncError: syncErrorFor(addon), syncErrorMessage: null };
   try {
     // Strict read: a timeout, 5xx or 429 gives null and nothing is written. Building the new
     // list from a failed read (an empty list) used to replace the account's whole addon
@@ -78,8 +80,10 @@ async function pushToStremio(
     // Never shrink the collection by more than the addon being removed, and never write an
     // empty one (accounts always keep Stremio's protected base addons).
     if (next.length === 0 || next.length < current.length - 1) return fail;
-    const ok = await setUserAddons(authKey, next);
-    return ok ? { ok: true, syncError: null } : fail;
+    const { ok, error } = await setUserAddonsDetailed(authKey, next);
+    return ok
+      ? { ok: true, syncError: null, syncErrorMessage: null }
+      : { ok: false, syncError: syncErrorFor(addon, error), syncErrorMessage: error };
   } catch {
     return fail;
   }
@@ -297,6 +301,8 @@ export type InstallResult = {
   syncedToStremio: boolean;
   /** Set when signed in but the account write failed: the addon is kept on this device. */
   syncError: AddonSyncError | null;
+  /** Stremio's own refusal message, when it gave one (shown instead of guessing). */
+  syncErrorMessage: string | null;
   replaced: boolean;
 };
 
@@ -310,7 +316,7 @@ export async function installAddon(id: string, transportUrl: string): Promise<In
   saveInstalled(next);
   const addon: Addon = { manifest, transportUrl };
   const push = await pushToStremio(addon, "install");
-  return { addon, syncedToStremio: push.ok, syncError: push.syncError, replaced };
+  return { addon, syncedToStremio: push.ok, syncError: push.syncError, syncErrorMessage: push.syncErrorMessage, replaced };
 }
 
 export async function installFromUrl(
@@ -345,7 +351,7 @@ export async function installFromUrl(
       }
     }
   }
-  return { addon, syncedToStremio, syncError: push.syncError, replaced: replacedById || replacedByOld };
+  return { addon, syncedToStremio, syncError: push.syncError, syncErrorMessage: push.syncErrorMessage, replaced: replacedById || replacedByOld };
 }
 
 export async function uninstallAddon(id: string, transportUrl?: string): Promise<void> {

@@ -1856,6 +1856,8 @@ const settings: Record<string, string> = {
   "The update couldn't be downloaded in the app. Check your connection and try again.":
     "تعذّر تنزيل التحديث داخل التطبيق. تحقق من اتصالك وحاول مرة أخرى.",
   "Download in browser instead": "التنزيل في المتصفح بدلًا من ذلك",
+  "When Stremio refuses to sync an addon, Marsa now shows Stremio's own reason.":
+    "عندما يرفض Stremio مزامنة إضافة، صار Marsa يعرض سبب الرفض من Stremio نفسه.",
   "Addons Stremio won't sync (too large for the account) now say why instead of staying local silently.":
     "الإضافات التي يرفض Stremio مزامنتها (كبيرة جدًا على الحساب) صارت توضّح السبب بدل البقاء محليًا بصمت.",
   "Updates now download and install inside the app, no browser trip.":

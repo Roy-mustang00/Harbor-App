@@ -10,6 +10,7 @@ const addons: Record<string, string> = {
     "كبيرة جدًا للمزامنة مع حساب Stremio — بقيت على هذا الجهاز",
   "Couldn't sync to your Stremio account — kept on this device":
     "تعذّرت المزامنة مع حساب Stremio — بقيت على هذا الجهاز",
+  "Kept on this device — Stremio said: {message}": "بقيت على هذا الجهاز — قال Stremio: {message}",
   Updated: "تم التحديث",
   Update: "تحديث",
   Removed: "تمت الإزالة",
