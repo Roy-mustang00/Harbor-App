@@ -36,6 +36,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Guard the in-app updater's functional strings: a branding rename once
+      # changed the release-repo address (1.1.4) and broke updates silently.
+      - name: Check updater strings
+        run: |
+          grep -q 'RELEASES_REPO = "Roy-mustang00/Harbor-App"' src/lib/updater/android-update.ts
+          grep -q 'marsa-android.apk' src/lib/updater/android-update.ts
+          ! grep -q 'Marsa-App' src/lib/updater/android-update.ts
+
       - uses: pnpm/action-setup@v6
         with:
           version: 9
