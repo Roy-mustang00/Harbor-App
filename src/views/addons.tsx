@@ -13,7 +13,14 @@ import { useCategories } from "@/lib/providers/stremio-addons";
 import { prefetchTopAddonLogos } from "@/lib/providers/addon-logo-prefetch";
 import { relatedAddons, recommendedAddons } from "@/lib/addons-store/recommend";
 import { loadDisplayOrder } from "@/lib/addons-store/reorder";
-import { fetchManifestAt, installAddon, installFromUrl, loadInstalled, uninstallAddon } from "@/lib/addon-store";
+import {
+  fetchManifestAt,
+  installAddon,
+  installFromUrl,
+  loadInstalled,
+  uninstallAddon,
+  type InstallResult,
+} from "@/lib/addon-store";
 import { useAuth } from "@/lib/auth";
 import streamsIcon from "@/assets/category/streams.svg";
 import catalogsIcon from "@/assets/category/catalogs.svg";
@@ -48,6 +55,16 @@ void toolsIcon;
 void adultIcon;
 
 type BrowseModeId = "top" | "new" | "rising";
+
+/** Toast after an install: a failed Stremio sync says why, instead of a plain "Installed". */
+function installToastText(t: ReturnType<typeof useT>, result: InstallResult): string {
+  if (result.syncError === "too-large")
+    return t("Too large to sync to your Stremio account — kept on this device");
+  if (result.syncError === "failed")
+    return t("Couldn't sync to your Stremio account — kept on this device");
+  if (result.replaced) return t("Updated");
+  return result.syncedToStremio ? t("Installed") : t("Installed locally");
+}
 
 const BROWSE_MODES: Array<{
   id: BrowseModeId;
@@ -207,14 +224,15 @@ export function AddonsView() {
       openAddonDetail(manifest?.id ?? r.manifest?.id ?? r.curated?.id ?? r.transportUrl);
       return;
     }
-    const addon = await installAddon(manifest?.id ?? r.manifest?.id ?? r.curated?.id ?? "", r.transportUrl);
+    const result = await installAddon(manifest?.id ?? r.manifest?.id ?? r.curated?.id ?? "", r.transportUrl);
+    const addon = result.addon;
     window.dispatchEvent(
       new CustomEvent("harbor:addons-changed", {
         detail: { id: addon.manifest.id, installed: true },
       }),
     );
     refetch();
-    showToast("ok", t("Installed"), {
+    showToast("ok", installToastText(t, result), {
       id: addon.manifest.id,
       name: addon.manifest.name,
       logo: addon.manifest.logo ?? r.manifest?.logo ?? null,
@@ -253,11 +271,7 @@ export function AddonsView() {
       refetch();
       showToast(
         "ok",
-        result.replaced
-          ? t("Updated")
-          : result.syncedToStremio
-            ? t("Installed")
-            : t("Installed locally"),
+        installToastText(t, result),
         {
           id: result.addon.manifest.id,
           name: result.addon.manifest.name,
@@ -371,7 +385,7 @@ export function AddonsView() {
               try {
                 const result = await installFromUrl(rawUrl, opts);
                 refetch();
-                showToast("ok", result.replaced ? t("Updated") : result.syncedToStremio ? t("Installed") : t("Installed locally"), {
+                showToast("ok", installToastText(t, result), {
                   id: result.addon.manifest.id,
                   name: result.addon.manifest.name,
                   logo: result.addon.manifest.logo ?? null,
@@ -644,7 +658,7 @@ export function AddonsView() {
               refetch();
               showToast(
                 "ok",
-                result.replaced ? t("Updated") : result.syncedToStremio ? t("Installed") : t("Installed locally"),
+                installToastText(t, result),
                 {
                   id: result.addon.manifest.id,
                   name: result.addon.manifest.name,

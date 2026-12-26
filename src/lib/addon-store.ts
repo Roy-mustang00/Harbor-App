@@ -41,23 +41,47 @@ function readAuthKey(): string | null {
   return readActiveStremioAuthKey();
 }
 
-async function pushToStremio(addon: Addon, mode: "install" | "uninstall"): Promise<boolean> {
+/** Why an install stayed on this device instead of syncing to the Stremio account. */
+export type AddonSyncError = "too-large" | "failed";
+
+// Stremio's account API rejects an addon collection once one manifest grows past roughly
+// 43-45 KB (AIOMetadata's is ~186 KB with 443 catalogs): the write fails and the addon used
+// to stay local with no explanation. A manifest this big is the likely cause of a failed sync.
+const STREMIO_MANIFEST_LIMIT_BYTES = 40_000;
+
+function syncErrorFor(addon: Addon): AddonSyncError {
+  try {
+    return JSON.stringify(addon.manifest).length > STREMIO_MANIFEST_LIMIT_BYTES
+      ? "too-large"
+      : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+async function pushToStremio(
+  addon: Addon,
+  mode: "install" | "uninstall",
+): Promise<{ ok: boolean; syncError: AddonSyncError | null }> {
   const authKey = readAuthKey();
-  if (!authKey) return true;
+  // Signed out: local-only is the expected state, not a sync failure.
+  if (!authKey) return { ok: true, syncError: null };
+  const fail = { ok: false, syncError: syncErrorFor(addon) };
   try {
     // Strict read: a timeout, 5xx or 429 gives null and nothing is written. Building the new
     // list from a failed read (an empty list) used to replace the account's whole addon
     // collection with just this addon, or with nothing at all on uninstall.
     const current = await getUserAddonsRaw(authKey);
-    if (!current) return false;
+    if (!current) return fail;
     const filtered = current.filter((a) => a.transportUrl !== addon.transportUrl);
     const next = mode === "install" ? [...filtered, addon] : filtered;
     // Never shrink the collection by more than the addon being removed, and never write an
     // empty one (accounts always keep Stremio's protected base addons).
-    if (next.length === 0 || next.length < current.length - 1) return false;
-    return await setUserAddons(authKey, next);
+    if (next.length === 0 || next.length < current.length - 1) return fail;
+    const ok = await setUserAddons(authKey, next);
+    return ok ? { ok: true, syncError: null } : fail;
   } catch {
-    return false;
+    return fail;
   }
 }
 
@@ -271,18 +295,22 @@ export async function fetchManifestAt(transportUrl: string): Promise<Addon["mani
 export type InstallResult = {
   addon: Addon;
   syncedToStremio: boolean;
+  /** Set when signed in but the account write failed: the addon is kept on this device. */
+  syncError: AddonSyncError | null;
   replaced: boolean;
 };
 
-export async function installAddon(id: string, transportUrl: string): Promise<Addon> {
+export async function installAddon(id: string, transportUrl: string): Promise<InstallResult> {
   const manifest = await fetchManifestAt(transportUrl);
   const canonicalId = manifest.id || id;
-  const next = loadInstalled().filter((a) => a.transportUrl !== transportUrl);
+  const before = loadInstalled();
+  const replaced = before.some((a) => a.id === canonicalId);
+  const next = before.filter((a) => a.transportUrl !== transportUrl);
   next.push({ id: canonicalId, transportUrl, installedAt: Date.now(), manifest });
   saveInstalled(next);
   const addon: Addon = { manifest, transportUrl };
-  await pushToStremio(addon, "install");
-  return addon;
+  const push = await pushToStremio(addon, "install");
+  return { addon, syncedToStremio: push.ok, syncError: push.syncError, replaced };
 }
 
 export async function installFromUrl(
@@ -301,7 +329,8 @@ export async function installFromUrl(
   next.push({ id, transportUrl: parsed.url, installedAt: Date.now(), manifest });
   saveInstalled(next);
   const addon: Addon = { manifest, transportUrl: parsed.url };
-  const syncedToStremio = await pushToStremio(addon, "install");
+  const push = await pushToStremio(addon, "install");
+  const syncedToStremio = push.ok;
   if (replaceId && replaceId !== id) {
     const authKey = readAuthKey();
     if (authKey) {
@@ -316,7 +345,7 @@ export async function installFromUrl(
       }
     }
   }
-  return { addon, syncedToStremio, replaced: replacedById || replacedByOld };
+  return { addon, syncedToStremio, syncError: push.syncError, replaced: replacedById || replacedByOld };
 }
 
 export async function uninstallAddon(id: string, transportUrl?: string): Promise<void> {

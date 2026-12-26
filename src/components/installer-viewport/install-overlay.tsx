@@ -6,7 +6,7 @@ import { t } from "@/lib/i18n/translate";
 
 export type OverlayPhase =
   | { kind: "installing"; name: string | null }
-  | { kind: "success"; name: string; logo: string | null };
+  | { kind: "success"; name: string; logo: string | null; note?: string | null };
 
 const XLINK = "http://www.w3.org/1999/xlink";
 
@@ -75,7 +75,11 @@ export function InstallOverlay({ phase, logo }: { phase: OverlayPhase; logo: str
             </span>
           )}
           <span className="font-display text-[24px] leading-none tracking-tight text-ink">{name}</span>
-          {!installing && <span className="text-[12.5px] text-ink-muted">{t("Saved to your library.")}</span>}
+          {!installing && (
+            <span className="max-w-xs text-center text-[12.5px] leading-snug text-ink-muted">
+              {phase.kind === "success" && phase.note ? phase.note : t("Saved to your library.")}
+            </span>
+          )}
         </div>
       </div>
     </div>

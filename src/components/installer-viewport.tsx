@@ -89,7 +89,7 @@ export function InstallerViewportRoot() {
 type Phase =
   | { kind: "idle" }
   | { kind: "installing"; name: string | null }
-  | { kind: "success"; name: string; logo: string | null }
+  | { kind: "success"; name: string; logo: string | null; note?: string | null }
   | { kind: "error"; message: string };
 
 const STREMIO_PROTO = "stremio://";
@@ -222,13 +222,26 @@ function InstallerViewport({
         const name = result.addon.manifest.name ?? "Addon";
         const logo = result.addon.manifest.logo ?? null;
         const id = result.addon.manifest.id;
-        setPhase({ kind: "success", name, logo });
+        setPhase({
+          kind: "success",
+          name,
+          logo,
+          note:
+            result.syncError === "too-large"
+              ? t("Too large to sync to your Stremio account — kept on this device")
+              : result.syncError === "failed"
+                ? t("Couldn't sync to your Stremio account — kept on this device")
+                : null,
+        });
         window.dispatchEvent(
           new CustomEvent("harbor:addons-changed", { detail: { id, installed: true } }),
         );
-        successTimerRef.current = window.setTimeout(() => {
-          onClose();
-        }, 2000);
+        successTimerRef.current = window.setTimeout(
+          () => {
+            onClose();
+          },
+          result.syncError ? 4500 : 2000,
+        );
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Install failed.";
         setPhase({ kind: "error", message: msg });

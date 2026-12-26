@@ -377,7 +377,7 @@ export function OrganizeAddonsPage({
                     {workingDevice.length > 0 && (
                       <SectionCard
                         title={t("On this device only")}
-                        sub={t("These live in Marsa on this computer and never touch your account.")}
+                        sub={t("These live in Marsa on this device and never touch your account.")}
                         count={workingDevice.length}
                       >
                         <OrganizeList

@@ -152,7 +152,7 @@ export function ManualAddonCard({
     try {
       const manifestUrl = normalizeManifestUrl(url);
       const installed = await installAddon(localId, manifestUrl);
-      setInstalledId(installed.manifest.id || localId);
+      setInstalledId(installed.addon.manifest.id || localId);
       setDraft("");
     } catch (e: any) {
       setError(e?.message ?? "Couldn't install. Double-check the URL and try again.");

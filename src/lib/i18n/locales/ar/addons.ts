@@ -6,6 +6,10 @@ const addons: Record<string, string> = {
   "Installing…": "جارٍ التثبيت…",
   Uninstalling: "جارٍ إلغاء التثبيت",
   "Installed locally": "مثبّتة محليًا",
+  "Too large to sync to your Stremio account — kept on this device":
+    "كبيرة جدًا للمزامنة مع حساب Stremio — بقيت على هذا الجهاز",
+  "Couldn't sync to your Stremio account — kept on this device":
+    "تعذّرت المزامنة مع حساب Stremio — بقيت على هذا الجهاز",
   Updated: "تم التحديث",
   Update: "تحديث",
   Removed: "تمت الإزالة",
@@ -188,8 +192,8 @@ const addons: Record<string, string> = {
     "يتزامن هذا الترتيب مع كل تطبيق Stremio مسجّل الدخول بهذا الحساب.",
   "No addons are synced to this account yet.": "لا توجد إضافات متزامنة مع هذا الحساب بعد.",
   "On this device only": "على هذا الجهاز فقط",
-  "These live in Marsa on this computer and never touch your account.":
-    "توجد هذه في Marsa على هذا الحاسوب ولا تمسّ حسابك أبدًا.",
+  "These live in Marsa on this device and never touch your account.":
+    "توجد هذه في Marsa على هذا الجهاز ولا تمسّ حسابك أبدًا.",
   "On this device": "على هذا الجهاز",
   "Sign in to Stremio to organize the addons synced to your account.":
     "سجّل الدخول إلى Stremio لتنظيم الإضافات المتزامنة مع حسابك.",
