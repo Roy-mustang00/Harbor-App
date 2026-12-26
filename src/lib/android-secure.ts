@@ -14,7 +14,11 @@ export function watchSecureScreens(): void {
   let queued = false;
   const check = () => {
     queued = false;
-    const now = document.querySelector(SELECTOR) != null;
+    // Visible only: a hidden password field left mounted must not block
+    // screenshots on ordinary screens.
+    const now = [...document.querySelectorAll(SELECTOR)].some(
+      (el) => (el as HTMLElement).getClientRects().length > 0,
+    );
     if (now === secure) return;
     secure = now;
     try {
@@ -27,6 +31,11 @@ export function watchSecureScreens(): void {
     if (queued) return;
     queued = true;
     requestAnimationFrame(check);
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["type", "class", "style", "hidden"],
+  });
   check();
 }

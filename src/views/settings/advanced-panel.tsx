@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.2.1", note: "Nuvio sign-in now says the real reason when it fails (wrong password, rate limit, or network) instead of blaming the password." },
   { version: "1.2.0", note: "Nuvio account addon sync: sign in next to Stremio and your addon list mirrors to Nuvio, including addons too large for Stremio." },
   { version: "1.1.8", note: "When Stremio refuses to sync an addon, Marsa now shows Stremio's own reason." },
   { version: "1.1.7", note: "Addons Stremio won't sync (too large for the account) now say why instead of staying local silently." },

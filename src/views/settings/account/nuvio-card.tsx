@@ -5,7 +5,7 @@ import {
   syncNuvioAddons,
 } from "@/lib/addon-store";
 import { useT } from "@/lib/i18n";
-import { nuvioSignIn, nuvioSignOut, readNuvioSession } from "@/lib/nuvio";
+import { NuvioSignInError, nuvioSignIn, nuvioSignOut, readNuvioSession } from "@/lib/nuvio";
 
 /**
  * Optional second account: Nuvio syncs addon URLs only, so addons too large
@@ -43,8 +43,24 @@ export function NuvioCard() {
       setSession(fresh);
       setPassword("");
       await runSync();
-    } catch {
-      setNote(t("Nuvio sign-in failed. Check the email and password."));
+    } catch (err) {
+      if (err instanceof NuvioSignInError && err.kind === "rate-limit") {
+        setNote(
+          err.waitMinutes
+            ? t("Too many attempts — Nuvio is rate-limiting sign-ins. Wait about {minutes} minutes and try again.", {
+                minutes: err.waitMinutes,
+              })
+            : t("Too many attempts — Nuvio is rate-limiting sign-ins. Wait a few minutes and try again."),
+        );
+      } else if (err instanceof NuvioSignInError && err.kind === "credentials") {
+        setNote(t("Wrong email or password."));
+      } else if (err instanceof NuvioSignInError && err.kind === "key") {
+        setNote(t("Nuvio rejected the app key. This is an app problem, not your password."));
+      } else if (err instanceof NuvioSignInError && err.kind === "network") {
+        setNote(t("Couldn't reach Nuvio. Check your connection and try again."));
+      } else {
+        setNote(t("Nuvio sign-in failed. Check the email and password."));
+      }
     } finally {
       setBusy(false);
     }

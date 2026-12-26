@@ -67,10 +67,27 @@ type TokenResponse = {
   refresh_token?: string;
   user?: { email?: string };
   error_description?: string;
+  error_code?: string;
   msg?: string;
 };
 
-async function tokenRequest(body: object): Promise<TokenResponse | null> {
+export type NuvioSignInErrorKind = "credentials" | "rate-limit" | "key" | "network" | "unknown";
+
+/** Sign-in failure with the real cause, so the UI never blames the password for a 429. */
+export class NuvioSignInError extends Error {
+  kind: NuvioSignInErrorKind;
+  /** Minutes to wait before retrying (rate limit only). */
+  waitMinutes: number | null;
+  constructor(kind: NuvioSignInErrorKind, waitMinutes: number | null = null) {
+    super(kind);
+    this.kind = kind;
+    this.waitMinutes = waitMinutes;
+  }
+}
+
+type TokenResult = { json: TokenResponse | null; status: number; retryAfterSeconds: number | null };
+
+async function tokenRequestDetailed(body: object): Promise<TokenResult> {
   try {
     const res = await fetch(`${NUVIO_API}/auth/v1/token?grant_type=${"refresh_token" in body ? "refresh_token" : "password"}`, {
       method: "POST",
@@ -78,23 +95,42 @@ async function tokenRequest(body: object): Promise<TokenResponse | null> {
       body: JSON.stringify(body),
     });
     const json = (await res.json().catch(() => null)) as TokenResponse | null;
-    if (!res.ok || !json?.access_token || !json?.refresh_token) return null;
-    return json;
+    const header = Number(res.headers.get("retry-after"));
+    const inBody = Number((json?.msg ?? json?.error_description ?? "").match(/(\d+)\s*(?:s\b|seconds?)/i)?.[1]);
+    const retryAfterSeconds =
+      Number.isFinite(header) && header > 0 ? header : Number.isFinite(inBody) && inBody > 0 ? inBody : null;
+    return { json, status: res.status, retryAfterSeconds };
   } catch {
-    return null;
+    return { json: null, status: 0, retryAfterSeconds: null };
   }
 }
 
-/** Throws with a plain message on bad credentials / network failure. */
+async function tokenRequest(body: object): Promise<TokenResponse | null> {
+  const { json, status } = await tokenRequestDetailed(body);
+  if (status < 200 || status >= 300 || !json?.access_token || !json?.refresh_token) return null;
+  return json;
+}
+
+/** Throws NuvioSignInError with the real cause. Never auto-retries a 429. */
 export async function nuvioSignIn(email: string, password: string): Promise<NuvioSession> {
-  const json = await tokenRequest({ email: email.trim(), password });
+  const cleanEmail = email.trim().toLowerCase();
+  const { json, status, retryAfterSeconds } = await tokenRequestDetailed({ email: cleanEmail, password });
   if (!json?.access_token || !json?.refresh_token) {
-    throw new Error("Nuvio sign-in failed. Check the email and password.");
+    if (status === 429) {
+      throw new NuvioSignInError(
+        "rate-limit",
+        retryAfterSeconds ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : null,
+      );
+    }
+    if (status === 400) throw new NuvioSignInError("credentials");
+    if (status === 401 || status === 403) throw new NuvioSignInError("key");
+    if (status === 0) throw new NuvioSignInError("network");
+    throw new NuvioSignInError("unknown");
   }
   const session: NuvioSession = {
     access: json.access_token,
     refresh: json.refresh_token,
-    email: json.user?.email ?? email.trim(),
+    email: json.user?.email ?? cleanEmail,
   };
   writeNuvioSession(session);
   return session;

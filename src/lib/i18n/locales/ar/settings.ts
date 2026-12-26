@@ -354,6 +354,17 @@ const settings: Record<string, string> = {
   "Sign in to Nuvio": "تسجيل الدخول إلى Nuvio",
   "Nuvio sign-in failed. Check the email and password.":
     "فشل تسجيل الدخول إلى Nuvio. تحقق من البريد وكلمة المرور.",
+  "Wrong email or password.": "البريد أو كلمة المرور غير صحيحة.",
+  "Too many attempts — Nuvio is rate-limiting sign-ins. Wait about {minutes} minutes and try again.":
+    "محاولات كثيرة — Nuvio يقيّد تسجيل الدخول مؤقتاً. انتظر حوالي {minutes} دقائق وحاول مجدداً.",
+  "Too many attempts — Nuvio is rate-limiting sign-ins. Wait a few minutes and try again.":
+    "محاولات كثيرة — Nuvio يقيّد تسجيل الدخول مؤقتاً. انتظر بضع دقائق وحاول مجدداً.",
+  "Nuvio rejected the app key. This is an app problem, not your password.":
+    "رفض Nuvio مفتاح التطبيق. هذه مشكلة في التطبيق، لا في كلمة مرورك.",
+  "Couldn't reach Nuvio. Check your connection and try again.":
+    "تعذّر الوصول إلى Nuvio. تحقق من اتصالك وحاول مجدداً.",
+  "Nuvio sign-in now says the real reason when it fails (wrong password, rate limit, or network) instead of blaming the password.":
+    "تسجيل الدخول إلى Nuvio يعرض الآن السبب الحقيقي عند الفشل (كلمة مرور خاطئة أو تقييد مؤقت أو مشكلة شبكة) بدل لوم كلمة المرور.",
   "Synced with Nuvio.": "تمت المزامنة مع Nuvio.",
   "Synced with Nuvio. {count} addon(s) brought in.": "تمت المزامنة مع Nuvio. جُلبت {count} إضافة.",
   "Nuvio sync failed. Your addons here are unchanged.":
