@@ -2,13 +2,13 @@
 
 <img src="docs/media/harbor-mark.svg" width="72" alt="Harbor">
 
-# Harbor App
+# Marsa — مرسى
 
 A Stremio client for Android.
 
-<a href="https://github.com/Sultan-it-1/Harbor-App/releases/latest/download/harbor-android.apk"><img alt="Download for Android" src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
+<a href="https://github.com/Roy-mustang00/Harbor-App/releases/latest/download/marsa-android.apk"><img alt="Download for Android" src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
 
-<sub><a href="docs/GUIDE.md">دليل الاستخدام (Guide)</a> · <a href="https://github.com/Sultan-it-1/Harbor-App/releases">All releases</a> · <a href="https://github.com/Sultan-it-1/Harbor-App/issues">Issues</a></sub>
+<sub><a href="docs/GUIDE.md">دليل الاستخدام (Guide)</a> · <a href="https://github.com/Roy-mustang00/Harbor-App/releases">All releases</a> · <a href="https://github.com/Roy-mustang00/Harbor-App/issues">Issues</a></sub>
 
 </div>
 
@@ -23,7 +23,7 @@ A Stremio client for Android.
 
 ## Install
 
-1. Download [`harbor-android.apk`](https://github.com/Sultan-it-1/Harbor-App/releases/latest/download/harbor-android.apk) on your phone.
+1. Download [`marsa-android.apk`](https://github.com/Roy-mustang00/Harbor-App/releases/latest/download/marsa-android.apk) on your phone.
 2. Open it and allow "install from unknown sources" when asked.
 
 Each release is signed with the same key, so a new version installs over the previous one.
