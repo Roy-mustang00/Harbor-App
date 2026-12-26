@@ -226,15 +226,20 @@ function InstallerViewport({
           kind: "success",
           name,
           logo,
-          note: result.syncErrorMessage
-            ? t("Kept on this device — Stremio said: {message}", {
-                message: result.syncErrorMessage,
-              })
-            : result.syncError === "too-large"
-              ? t("Too large to sync to your Stremio account — kept on this device")
-              : result.syncError === "failed"
-                ? t("Couldn't sync to your Stremio account — kept on this device")
-                : null,
+          note:
+            result.nuvioSynced && result.syncError
+              ? t("Installed and synced to Nuvio — too large for your Stremio account")
+              : result.nuvioSynced === false && !result.syncError
+                ? t("Installed, but syncing to Nuvio failed")
+                : result.syncErrorMessage
+                  ? t("Kept on this device — Stremio said: {message}", {
+                      message: result.syncErrorMessage,
+                    })
+                  : result.syncError === "too-large"
+                    ? t("Too large to sync to your Stremio account — kept on this device")
+                    : result.syncError === "failed"
+                      ? t("Couldn't sync to your Stremio account — kept on this device")
+                      : null,
         });
         window.dispatchEvent(
           new CustomEvent("harbor:addons-changed", { detail: { id, installed: true } }),
@@ -243,7 +248,7 @@ function InstallerViewport({
           () => {
             onClose();
           },
-          result.syncError ? 4500 : 2000,
+          result.syncError || result.nuvioSynced === false ? 4500 : 2000,
         );
       } catch (e) {
         const msg = e instanceof Error ? e.message : "Install failed.";

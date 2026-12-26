@@ -58,6 +58,11 @@ type BrowseModeId = "top" | "new" | "rising";
 
 /** Toast after an install: a failed Stremio sync says why, instead of a plain "Installed". */
 function installToastText(t: ReturnType<typeof useT>, result: InstallResult): string {
+  // Nuvio stores only the URL, so it takes addons Stremio refuses for size.
+  if (result.nuvioSynced && result.syncError)
+    return t("Installed and synced to Nuvio — too large for your Stremio account");
+  if (result.nuvioSynced === false && !result.syncError)
+    return t("Installed, but syncing to Nuvio failed");
   if (result.syncErrorMessage)
     return t("Kept on this device — Stremio said: {message}", { message: result.syncErrorMessage });
   if (result.syncError === "too-large")

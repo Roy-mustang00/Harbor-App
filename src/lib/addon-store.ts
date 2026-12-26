@@ -2,6 +2,12 @@ import { safeFetch as fetch } from "@/lib/safe-fetch";
 import { readActiveStremioAuthKey } from "./auth";
 import { getUserAddonsRaw, setUserAddons, setUserAddonsDetailed, type Addon } from "./addons";
 import { applyOrderToItems } from "./addons-store/reorder";
+import {
+  nuvioConnected,
+  nuvioPullAddons,
+  nuvioPushAddons,
+  type NuvioAddonRow,
+} from "./nuvio";
 
 const STORAGE_KEY = "harbor.installed-addons";
 const SEEDED_KEY = "harbor.addons.seeded.v1";
@@ -182,6 +188,7 @@ export function reorderInstalled(urlSequence: string[]): void {
   const items = loadInstalled();
   if (items.length < 2) return;
   saveInstalled(applyOrderToItems(items, urlSequence));
+  scheduleNuvioSync();
 }
 
 export function loadDisabledAddons(): Set<string> {
@@ -213,6 +220,7 @@ export function setAddonEnabled(transportUrl: string, enabled: boolean): void {
   if (enabled) set.delete(transportUrl);
   else set.add(transportUrl);
   saveDisabledAddons(set);
+  scheduleNuvioSync();
 }
 
 export function filterEnabled<T extends { transportUrl: string }>(items: T[]): T[] {
@@ -296,6 +304,157 @@ export async function fetchManifestAt(transportUrl: string): Promise<Addon["mani
   return v.manifest;
 }
 
+// --- Nuvio addon sync -------------------------------------------------------
+// Nuvio's push is a full replace (omitted rows are deleted), so every sync is
+// pull-merge-push and a failed pull writes nothing. The last-synced URL set
+// tells apart "removed here" (was synced, now gone locally -> delete there)
+// from "added elsewhere" (on Nuvio, never synced here -> bring it in).
+const NUVIO_SYNCED_KEY = "harbor.nuvio.synced-urls";
+const NUVIO_STATUS_KEY = "harbor.nuvio.last-sync";
+
+export type NuvioSyncResult = { ok: boolean; added: number; error: string | null };
+
+function loadNuvioSyncedUrls(): Set<string> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(NUVIO_SYNCED_KEY) ?? "[]");
+    return new Set(Array.isArray(parsed) ? parsed.filter((u): u is string => typeof u === "string") : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function clearNuvioSyncState(): void {
+  try {
+    localStorage.removeItem(NUVIO_SYNCED_KEY);
+    localStorage.removeItem(NUVIO_STATUS_KEY);
+  } catch {
+    /* noop */
+  }
+}
+
+/** Last sync outcome, for the note under the Nuvio card in Settings. */
+export function readNuvioSyncStatus(): { at: number; ok: boolean; error: string | null } | null {
+  try {
+    const raw = localStorage.getItem(NUVIO_STATUS_KEY);
+    return raw ? (JSON.parse(raw) as { at: number; ok: boolean; error: string | null }) : null;
+  } catch {
+    return null;
+  }
+}
+
+function recordNuvioSync(result: NuvioSyncResult): NuvioSyncResult {
+  try {
+    localStorage.setItem(
+      NUVIO_STATUS_KEY,
+      JSON.stringify({ at: Date.now(), ok: result.ok, error: result.error }),
+    );
+  } catch {
+    /* noop */
+  }
+  return result;
+}
+
+let nuvioSyncInFlight: Promise<NuvioSyncResult> | null = null;
+
+/**
+ * Pull Nuvio's addons, merge with the local list by URL, push the full merged
+ * list back. Addons only on Nuvio are installed locally (manifest fetched);
+ * local-only addons are kept and pushed up. Never throws, never blocks a
+ * local install: failures come back as { ok: false }.
+ */
+export function syncNuvioAddons(): Promise<NuvioSyncResult> {
+  if (!nuvioConnected()) return Promise.resolve({ ok: false, added: 0, error: null });
+  // Coalesce overlapping triggers (install + reorder in the same breath).
+  nuvioSyncInFlight ??= doSyncNuvioAddons().finally(() => {
+    nuvioSyncInFlight = null;
+  });
+  return nuvioSyncInFlight;
+}
+
+async function doSyncNuvioAddons(): Promise<NuvioSyncResult> {
+  try {
+    const remote = await nuvioPullAddons();
+    // Strict read: no pull, no push. A list built from a failed read would
+    // replace the account's whole collection.
+    if (!remote) return recordNuvioSync({ ok: false, added: 0, error: "pull-failed" });
+
+    const syncedBefore = loadNuvioSyncedUrls();
+    const local = loadInstalled();
+    const localUrls = new Set(local.map((a) => a.transportUrl));
+    const disabled = loadDisabledAddons();
+
+    // Bring in addons that exist on Nuvio but not here (unless they were
+    // synced before and removed locally — those stay deleted).
+    let added = 0;
+    const remoteOnly: NuvioAddonRow[] = [];
+    for (const row of remote) {
+      if (localUrls.has(row.url) || syncedBefore.has(row.url)) continue;
+      remoteOnly.push(row);
+      try {
+        const manifest = await fetchManifestAt(row.url);
+        local.push({ id: manifest.id, transportUrl: row.url, installedAt: Date.now(), manifest });
+        localUrls.add(row.url);
+        if (!row.enabled) disabled.add(row.url);
+        else disabled.delete(row.url);
+        added++;
+      } catch {
+        // Dead manifest: keep the row in the push below so syncing from this
+        // device doesn't delete it from the account.
+      }
+    }
+    if (added > 0) {
+      saveInstalled(local);
+      saveDisabledAddons(disabled);
+      window.dispatchEvent(new CustomEvent("harbor:addons-changed", { detail: { installed: true } }));
+    }
+
+    const merged: NuvioAddonRow[] = local.map((a, i) => ({
+      url: a.transportUrl,
+      name: a.manifest?.name ?? "",
+      enabled: !disabled.has(a.transportUrl),
+      sort_order: i,
+    }));
+    for (const row of remoteOnly) {
+      if (!localUrls.has(row.url)) merged.push({ ...row, sort_order: merged.length });
+    }
+
+    // Guard against a catastrophic shrink (e.g. local storage was wiped):
+    // missing rows that were never synced from here are not deleted. Rows
+    // that were synced before and are now gone locally were removed on
+    // purpose, so those deletions go through.
+    const mergedUrls = new Set(merged.map((r) => r.url));
+    const unexplainedMissing = remote.filter(
+      (r) => !mergedUrls.has(r.url) && !syncedBefore.has(r.url),
+    );
+    if (unexplainedMissing.length > 0) {
+      return recordNuvioSync({ ok: false, added, error: "shrink-guard" });
+    }
+
+    const pushed = await nuvioPushAddons(merged);
+    if (!pushed) return recordNuvioSync({ ok: false, added, error: "push-failed" });
+    try {
+      localStorage.setItem(NUVIO_SYNCED_KEY, JSON.stringify(merged.map((r) => r.url)));
+    } catch {
+      /* noop */
+    }
+    return recordNuvioSync({ ok: true, added, error: null });
+  } catch {
+    return recordNuvioSync({ ok: false, added: 0, error: "failed" });
+  }
+}
+
+let nuvioSyncTimer: ReturnType<typeof setTimeout> | null = null;
+
+/** Debounced background sync after reorder / enable-disable. */
+function scheduleNuvioSync(): void {
+  if (!nuvioConnected()) return;
+  if (nuvioSyncTimer) clearTimeout(nuvioSyncTimer);
+  nuvioSyncTimer = setTimeout(() => {
+    nuvioSyncTimer = null;
+    void syncNuvioAddons();
+  }, 800);
+}
+
 export type InstallResult = {
   addon: Addon;
   syncedToStremio: boolean;
@@ -303,6 +462,8 @@ export type InstallResult = {
   syncError: AddonSyncError | null;
   /** Stremio's own refusal message, when it gave one (shown instead of guessing). */
   syncErrorMessage: string | null;
+  /** Nuvio sync outcome: null when no Nuvio account is connected. */
+  nuvioSynced: boolean | null;
   replaced: boolean;
 };
 
@@ -316,7 +477,8 @@ export async function installAddon(id: string, transportUrl: string): Promise<In
   saveInstalled(next);
   const addon: Addon = { manifest, transportUrl };
   const push = await pushToStremio(addon, "install");
-  return { addon, syncedToStremio: push.ok, syncError: push.syncError, syncErrorMessage: push.syncErrorMessage, replaced };
+  const nuvio = nuvioConnected() ? await syncNuvioAddons() : null;
+  return { addon, syncedToStremio: push.ok, syncError: push.syncError, syncErrorMessage: push.syncErrorMessage, nuvioSynced: nuvio ? nuvio.ok : null, replaced };
 }
 
 export async function installFromUrl(
@@ -351,7 +513,8 @@ export async function installFromUrl(
       }
     }
   }
-  return { addon, syncedToStremio, syncError: push.syncError, syncErrorMessage: push.syncErrorMessage, replaced: replacedById || replacedByOld };
+  const nuvio = nuvioConnected() ? await syncNuvioAddons() : null;
+  return { addon, syncedToStremio, syncError: push.syncError, syncErrorMessage: push.syncErrorMessage, nuvioSynced: nuvio ? nuvio.ok : null, replaced: replacedById || replacedByOld };
 }
 
 export async function uninstallAddon(id: string, transportUrl?: string): Promise<void> {
@@ -369,16 +532,20 @@ export async function uninstallAddon(id: string, transportUrl?: string): Promise
     if (touched) saveDisabledAddons(disabled);
   }
   const authKey = readAuthKey();
-  if (!authKey) return;
-  // Strict read (null on failure): never write back a list built from a failed read.
-  const current = await getUserAddonsRaw(authKey).catch(() => null);
-  if (!current) return;
-  const filtered = transportUrl
-    ? current.filter((a) => a.transportUrl !== transportUrl)
-    : current.filter((a) => a.manifest.id !== id);
-  if (filtered.length > 0 && filtered.length !== current.length) {
-    await setUserAddons(authKey, filtered).catch(() => {});
+  if (authKey) {
+    // Strict read (null on failure): never write back a list built from a failed read.
+    const current = await getUserAddonsRaw(authKey).catch(() => null);
+    if (current) {
+      const filtered = transportUrl
+        ? current.filter((a) => a.transportUrl !== transportUrl)
+        : current.filter((a) => a.manifest.id !== id);
+      if (filtered.length > 0 && filtered.length !== current.length) {
+        await setUserAddons(authKey, filtered).catch(() => {});
+      }
+    }
   }
+  // Mirror the removal to Nuvio (full-replace push without the removed URL).
+  if (nuvioConnected()) await syncNuvioAddons();
 }
 
 export async function fetchInstalledAddons(): Promise<Addon[]> {

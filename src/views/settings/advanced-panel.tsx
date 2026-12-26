@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.2.0", note: "Nuvio account addon sync: sign in next to Stremio and your addon list mirrors to Nuvio, including addons too large for Stremio." },
   { version: "1.1.8", note: "When Stremio refuses to sync an addon, Marsa now shows Stremio's own reason." },
   { version: "1.1.7", note: "Addons Stremio won't sync (too large for the account) now say why instead of staying local silently." },
   { version: "1.1.6", note: "Updates now download and install inside the app, no browser trip." },

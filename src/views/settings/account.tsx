@@ -12,6 +12,7 @@ import { Section } from "./shared";
 import { AvatarRing } from "./account/avatar-ring";
 import { resizeAvatar } from "./account/avatar-utils";
 import { SyncedAddonsCard } from "./account/synced-addons-card";
+import { NuvioCard } from "./account/nuvio-card";
 import { AvatarFan } from "@/components/avatar-picker/avatar-fan";
 import { AvatarCatalogModal } from "@/components/avatar-picker/avatar-catalog-modal";
 import { avatarUrl } from "@/lib/avatars/catalog";
@@ -245,6 +246,13 @@ export function AccountStub() {
             </button>
           </div>
         )}
+      </Section>
+
+      <Section
+        title={t("Nuvio account")}
+        subtitle={t("Addon sync only, next to Stremio. Nuvio accepts addons too large for the Stremio account.")}
+      >
+        <NuvioCard />
       </Section>
 
       <Section

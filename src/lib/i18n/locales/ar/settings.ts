@@ -346,6 +346,25 @@ const settings: Record<string, string> = {
   "addons synced": "إضافات متزامنة",
   "Sync now": "مزامنة الآن",
   "Syncing…": "جاري المزامنة...",
+  "Nuvio account": "حساب Nuvio",
+  "Addon sync only, next to Stremio. Nuvio accepts addons too large for the Stremio account.":
+    "مزامنة الإضافات فقط، بجانب Stremio. يقبل Nuvio الإضافات الأكبر من أن تُزامَن مع حساب Stremio.",
+  "Optional. Mirrors your addon list to Nuvio, including addons too large for Stremio.":
+    "اختياري. ينسخ قائمة إضافاتك إلى Nuvio، بما فيها الإضافات الأكبر من حد Stremio.",
+  "Sign in to Nuvio": "تسجيل الدخول إلى Nuvio",
+  "Nuvio sign-in failed. Check the email and password.":
+    "فشل تسجيل الدخول إلى Nuvio. تحقق من البريد وكلمة المرور.",
+  "Synced with Nuvio.": "تمت المزامنة مع Nuvio.",
+  "Synced with Nuvio. {count} addon(s) brought in.": "تمت المزامنة مع Nuvio. جُلبت {count} إضافة.",
+  "Nuvio sync failed. Your addons here are unchanged.":
+    "فشلت المزامنة مع Nuvio. إضافاتك هنا كما هي.",
+  "Last Nuvio sync failed. Your addons here are unchanged.":
+    "فشلت آخر مزامنة مع Nuvio. إضافاتك هنا كما هي.",
+  "Installed and synced to Nuvio — too large for your Stremio account":
+    "ثُبّتت وزُومنت مع Nuvio — أكبر من حد حسابك في Stremio",
+  "Installed, but syncing to Nuvio failed": "ثُبّتت، لكن المزامنة مع Nuvio فشلت",
+  "Nuvio account addon sync: sign in next to Stremio and your addon list mirrors to Nuvio, including addons too large for Stremio.":
+    "مزامنة الإضافات مع حساب Nuvio: سجّل الدخول بجانب Stremio وستُنسخ قائمة إضافاتك إلى Nuvio، بما فيها الإضافات الأكبر من حد Stremio.",
   "Stremio ID": "معرف Stremio",
   "Re-authenticate": "إعادة المصادقة",
   "Sign in to sync your library, watch progress, and addons.": "قم بتسجيل الدخول لمزامنة مكتبتك وسجل المشاهدة والإضافات.",
