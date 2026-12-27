@@ -365,6 +365,17 @@ const settings: Record<string, string> = {
     "تعذّر الوصول إلى Nuvio. تحقق من اتصالك وحاول مجدداً.",
   "Nuvio sign-in now says the real reason when it fails (wrong password, rate limit, or network) instead of blaming the password.":
     "تسجيل الدخول إلى Nuvio يعرض الآن السبب الحقيقي عند الفشل (كلمة مرور خاطئة أو تقييد مؤقت أو مشكلة شبكة) بدل لوم كلمة المرور.",
+  "Sign in with a code": "تسجيل الدخول برمز",
+  "Open {site} and enter this code to approve sign-in:":
+    "افتح {site} وأدخل هذا الرمز للموافقة على تسجيل الدخول:",
+  "Open nuvio.tv/link": "افتح nuvio.tv/link",
+  "Waiting for approval…": "بانتظار الموافقة…",
+  "The code expired. Start again to get a new one.": "انتهت صلاحية الرمز. ابدأ مجدداً للحصول على رمز جديد.",
+  "Approval received, but sign-in didn't finish. Try again.":
+    "وصلت الموافقة، لكن تسجيل الدخول لم يكتمل. حاول مجدداً.",
+  "Use email and password instead": "استخدم البريد وكلمة المرور بدلاً من ذلك",
+  "Nuvio sign-in with a code: approve at nuvio.tv/link, no password typed in the app.":
+    "تسجيل الدخول إلى Nuvio برمز: وافق في nuvio.tv/link، دون كتابة كلمة المرور في التطبيق.",
   "Synced with Nuvio.": "تمت المزامنة مع Nuvio.",
   "Synced with Nuvio. {count} addon(s) brought in.": "تمت المزامنة مع Nuvio. جُلبت {count} إضافة.",
   "Nuvio sync failed. Your addons here are unchanged.":

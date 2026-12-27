@@ -140,6 +140,113 @@ export function nuvioSignOut(): void {
   writeNuvioSession(null);
 }
 
+// Device-link sign-in (the flow Nuvio's own TV/mobile apps use): Marsa shows
+// a short code, the user approves it at nuvio.tv/link while signed in there,
+// Marsa polls and exchanges the approval for a session. No password typed
+// here, so the password endpoint's rate limit never applies.
+export type NuvioDeviceLogin = {
+  deviceCode: string;
+  userCode: string;
+  verificationUri: string;
+  verificationUriComplete: string;
+  expiresAt: string;
+  pollIntervalSeconds: number;
+  nonce: string;
+};
+
+function deviceNonce(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  bytes.forEach((b) => {
+    binary += String.fromCharCode(b);
+  });
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+async function rpcFirstRow(path: string, body: object): Promise<Record<string, unknown> | null> {
+  try {
+    const res = await fetch(`${NUVIO_API}${path}`, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => null)) as unknown;
+    const row = Array.isArray(json) ? json[0] : json;
+    return row && typeof row === "object" ? (row as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Starts a device-link session. Null on any failure; never auto-retries. */
+export async function nuvioStartDeviceLogin(): Promise<NuvioDeviceLogin | null> {
+  const nonce = deviceNonce();
+  const row = await rpcFirstRow("/rest/v1/rpc/start_device_login_session", {
+    p_device_nonce: nonce,
+    p_redirect_base_url: "https://nuvio.tv/link",
+    p_device_type: "mobile",
+    p_device_name: "Marsa",
+  });
+  if (!row || typeof row.device_code !== "string" || typeof row.user_code !== "string") return null;
+  return {
+    deviceCode: row.device_code,
+    userCode: row.user_code,
+    verificationUri: typeof row.verification_uri === "string" ? row.verification_uri : "https://nuvio.tv/link",
+    verificationUriComplete:
+      typeof row.verification_uri_complete === "string"
+        ? row.verification_uri_complete
+        : `https://nuvio.tv/link?code=${row.user_code}`,
+    expiresAt: typeof row.expires_at === "string" ? row.expires_at : "",
+    pollIntervalSeconds: typeof row.poll_interval_seconds === "number" ? row.poll_interval_seconds : 3,
+    nonce,
+  };
+}
+
+export type NuvioDeviceLoginStatus = "pending" | "approved" | "expired" | "used" | "cancelled" | "error";
+
+/** One poll. "error" means the check itself failed (network/server). */
+export async function nuvioPollDeviceLogin(login: NuvioDeviceLogin): Promise<NuvioDeviceLoginStatus> {
+  const row = await rpcFirstRow("/rest/v1/rpc/poll_tv_login_session", {
+    p_code: login.deviceCode,
+    p_device_nonce: login.nonce,
+  });
+  const status = typeof row?.status === "string" ? row.status.toLowerCase() : "";
+  if (status === "pending" || status === "approved" || status === "expired" || status === "used" || status === "cancelled") {
+    return status;
+  }
+  return "error";
+}
+
+/** Exchanges an approved device-link session for a stored Nuvio session. */
+export async function nuvioExchangeDeviceLogin(login: NuvioDeviceLogin): Promise<NuvioSession | null> {
+  try {
+    const res = await fetch(`${NUVIO_API}/functions/v1/tv-logins-exchange`, {
+      method: "POST",
+      headers: baseHeaders(),
+      body: JSON.stringify({ code: login.deviceCode, device_nonce: login.nonce }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json().catch(() => null)) as TokenResponse | null;
+    if (!json?.access_token || !json?.refresh_token) return null;
+    let email = json.user?.email ?? "";
+    if (!email) {
+      // Exchange returns tokens only; ask who they belong to for display.
+      const me = await fetch(`${NUVIO_API}/auth/v1/user`, {
+        headers: { ...baseHeaders(), Authorization: `Bearer ${json.access_token}` },
+      }).catch(() => null);
+      const meJson = me?.ok ? ((await me.json().catch(() => null)) as { email?: string } | null) : null;
+      email = meJson?.email ?? "Nuvio";
+    }
+    const session: NuvioSession = { access: json.access_token, refresh: json.refresh_token, email };
+    writeNuvioSession(session);
+    return session;
+  } catch {
+    return null;
+  }
+}
+
 async function refreshSession(session: NuvioSession): Promise<NuvioSession | null> {
   const json = await tokenRequest({ refresh_token: session.refresh });
   if (!json?.access_token || !json?.refresh_token) return null;

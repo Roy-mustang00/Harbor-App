@@ -1,11 +1,21 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   clearNuvioSyncState,
   readNuvioSyncStatus,
   syncNuvioAddons,
 } from "@/lib/addon-store";
 import { useT } from "@/lib/i18n";
-import { NuvioSignInError, nuvioSignIn, nuvioSignOut, readNuvioSession } from "@/lib/nuvio";
+import {
+  NuvioSignInError,
+  nuvioExchangeDeviceLogin,
+  nuvioPollDeviceLogin,
+  nuvioSignIn,
+  nuvioSignOut,
+  nuvioStartDeviceLogin,
+  readNuvioSession,
+  type NuvioDeviceLogin,
+} from "@/lib/nuvio";
+import { openUrl } from "@/lib/window";
 
 /**
  * Optional second account: Nuvio syncs addon URLs only, so addons too large
@@ -18,6 +28,9 @@ export function NuvioCard() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [deviceLogin, setDeviceLogin] = useState<NuvioDeviceLogin | null>(null);
+  const deviceLoginRef = useRef<NuvioDeviceLogin | null>(null);
   const [note, setNote] = useState<string | null>(() => {
     const s = readNuvioSyncStatus();
     return s && !s.ok ? t("Last Nuvio sync failed. Your addons here are unchanged.") : null;
@@ -32,6 +45,68 @@ export function NuvioCard() {
           : t("Synced with Nuvio.")
         : t("Nuvio sync failed. Your addons here are unchanged."),
     );
+  };
+
+  const stopDeviceLogin = () => {
+    deviceLoginRef.current = null;
+    setDeviceLogin(null);
+  };
+
+  // Poll while a code is on screen; stops on approval, expiry, cancel, or
+  // unmount. Interval comes from the server (min 3s), deadline from expiry.
+  useEffect(() => {
+    if (!deviceLogin) return;
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = Date.parse(deviceLogin.expiresAt) || Date.now() + 5 * 60_000;
+    const tick = async () => {
+      if (cancelled || deviceLoginRef.current !== deviceLogin) return;
+      if (Date.now() > deadline) {
+        stopDeviceLogin();
+        setNote(t("The code expired. Start again to get a new one."));
+        return;
+      }
+      const status = await nuvioPollDeviceLogin(deviceLogin);
+      if (cancelled || deviceLoginRef.current !== deviceLogin) return;
+      if (status === "approved") {
+        const fresh = await nuvioExchangeDeviceLogin(deviceLogin);
+        stopDeviceLogin();
+        if (fresh) {
+          setSession(fresh);
+          await runSync();
+        } else {
+          setNote(t("Approval received, but sign-in didn't finish. Try again."));
+        }
+        return;
+      }
+      if (status === "expired" || status === "used" || status === "cancelled") {
+        stopDeviceLogin();
+        setNote(t("The code expired. Start again to get a new one."));
+        return;
+      }
+      // pending or a failed check: keep waiting until the deadline.
+      timer = setTimeout(() => void tick(), Math.max(3, deviceLogin.pollIntervalSeconds) * 1000);
+    };
+    timer = setTimeout(() => void tick(), Math.max(3, deviceLogin.pollIntervalSeconds) * 1000);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deviceLogin]);
+
+  const onStartDeviceLogin = async () => {
+    if (busy || deviceLogin) return;
+    setBusy(true);
+    setNote(null);
+    const login = await nuvioStartDeviceLogin();
+    setBusy(false);
+    if (!login) {
+      setNote(t("Couldn't reach Nuvio. Check your connection and try again."));
+      return;
+    }
+    deviceLoginRef.current = login;
+    setDeviceLogin(login);
   };
 
   const onSignIn = async () => {
@@ -119,32 +194,76 @@ export function NuvioCard() {
           <span className="text-[12.5px] text-ink-subtle">
             {t("Optional. Mirrors your addon list to Nuvio, including addons too large for Stremio.")}
           </span>
-          <input
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t("Email")}
-            className={inputClass}
-          />
-          <input
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") void onSignIn();
-            }}
-            placeholder={t("Password")}
-            className={inputClass}
-          />
-          <button
-            onClick={() => void onSignIn()}
-            disabled={busy || !email.trim() || !password}
-            className="flex h-10 items-center justify-center rounded-xl bg-ink px-4 text-[13px] font-semibold text-canvas transition-transform hover:scale-[1.01] disabled:opacity-50"
-          >
-            {busy ? t("Signing in…") : t("Sign in to Nuvio")}
-          </button>
+          {deviceLogin ? (
+            <>
+              <span className="text-[13px] text-ink-muted">
+                {t("Open {site} and enter this code to approve sign-in:", { site: "nuvio.tv/link" })}
+              </span>
+              <span className="text-center font-mono text-[28px] font-bold tracking-[0.3em] text-ink">
+                {deviceLogin.userCode}
+              </span>
+              <button
+                onClick={() => openUrl(deviceLogin.verificationUriComplete)}
+                className="flex h-10 items-center justify-center rounded-xl bg-ink px-4 text-[13px] font-semibold text-canvas transition-transform hover:scale-[1.01]"
+              >
+                {t("Open nuvio.tv/link")}
+              </button>
+              <span className="text-center text-[12.5px] text-ink-subtle">{t("Waiting for approval…")}</span>
+              <button
+                onClick={stopDeviceLogin}
+                className="flex h-10 items-center justify-center rounded-xl border border-edge-soft px-4 text-[12.5px] font-medium text-ink-subtle transition-colors hover:border-edge hover:text-ink"
+              >
+                {t("Cancel")}
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => void onStartDeviceLogin()}
+                disabled={busy}
+                className="flex h-10 items-center justify-center rounded-xl bg-ink px-4 text-[13px] font-semibold text-canvas transition-transform hover:scale-[1.01] disabled:opacity-50"
+              >
+                {busy ? t("Signing in…") : t("Sign in with a code")}
+              </button>
+              {showPassword ? (
+                <>
+                  <input
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t("Email")}
+                    className={inputClass}
+                  />
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") void onSignIn();
+                    }}
+                    placeholder={t("Password")}
+                    className={inputClass}
+                  />
+                  <button
+                    onClick={() => void onSignIn()}
+                    disabled={busy || !email.trim() || !password}
+                    className="flex h-10 items-center justify-center rounded-xl border border-edge-soft px-4 text-[13px] font-semibold text-ink transition-colors hover:border-edge disabled:opacity-50"
+                  >
+                    {busy ? t("Signing in…") : t("Sign in to Nuvio")}
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => setShowPassword(true)}
+                  className="text-center text-[12.5px] font-medium text-ink-subtle transition-colors hover:text-ink"
+                >
+                  {t("Use email and password instead")}
+                </button>
+              )}
+            </>
+          )}
         </>
       )}
       {note && <span className="text-[12.5px] text-ink-subtle">{note}</span>}
