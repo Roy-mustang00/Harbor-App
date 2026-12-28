@@ -78,12 +78,11 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
       <span aria-hidden className="block" style={{ paddingTop: "117.54%" }} />
       <span
         aria-hidden
-        className="pointer-events-none absolute -start-[3%] top-0 font-bold leading-[0.85] text-transparent"
+        className="pointer-events-none absolute -start-[2%] bottom-[7%] font-sans font-extrabold leading-[0.8] text-transparent"
         style={{
-          fontFamily: '"Fraunces", "Iowan Old Style", "Georgia", serif',
-          fontSize: "calc(100cqw * 240 / 228)",
-          letterSpacing: "-0.05em",
-          WebkitTextStroke: "2.4px var(--color-ink-muted)",
+          fontSize: `calc(100cqw * ${rank >= 10 ? 205 : 295} / 228)`,
+          letterSpacing: "-0.06em",
+          WebkitTextStroke: "2px color-mix(in srgb, var(--color-ink) 55%, transparent)",
         }}
       >
         {rank}
@@ -92,7 +91,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
         onPointerLeave={(e) => hoverPreviewLeave(e.currentTarget)}
-        className="absolute end-0 top-0 z-10 w-[60%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
+        className="absolute end-0 top-0 z-10 w-[62%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
       >
         <Poster
           src={poster.src}
@@ -105,7 +104,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         <AwardDot name={meta.name} year={parseAwardYear(meta.releaseInfo)} />
         <WatchedMark id={meta.id} altIds={altIds} />
       </div>
-      <p className="absolute bottom-0 end-0 w-[63%] truncate text-[12px] text-ink-subtle">
+      <p className="absolute bottom-0 end-0 w-[62%] truncate text-[12px] text-ink-subtle">
         {meta.name}
       </p>
     </button>
@@ -138,11 +137,11 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
       <span aria-hidden className="block" style={{ paddingTop: "117.54%" }} />
       <span
         aria-hidden
-        className="font-anime pointer-events-none absolute -start-[3%] top-0 font-bold leading-[0.85] text-transparent"
+        className="pointer-events-none absolute -start-[2%] bottom-[7%] font-sans font-extrabold leading-[0.8] text-transparent"
         style={{
-          fontSize: "calc(100cqw * 240 / 228)",
-          letterSpacing: "-0.02em",
-          WebkitTextStroke: "2.6px var(--color-ink-muted)",
+          fontSize: `calc(100cqw * ${rank >= 10 ? 205 : 295} / 228)`,
+          letterSpacing: "-0.06em",
+          WebkitTextStroke: "2px color-mix(in srgb, var(--color-ink) 55%, transparent)",
         }}
       >
         {rank}
@@ -151,7 +150,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
         onPointerLeave={(e) => hoverPreviewLeave(e.currentTarget)}
-        className="absolute end-0 top-0 z-10 w-[60%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
+        className="absolute end-0 top-0 z-10 w-[62%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
       >
         <Poster
           src={poster.src}
@@ -164,7 +163,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
         <AwardDot name={meta.name} year={parseAwardYear(meta.releaseInfo)} />
         <WatchedMark id={meta.id} altIds={altIds} />
       </div>
-      <p className="absolute bottom-0 end-0 w-[63%] truncate text-[12px] text-ink-subtle">
+      <p className="absolute bottom-0 end-0 w-[62%] truncate text-[12px] text-ink-subtle">
         {meta.name}
       </p>
     </button>

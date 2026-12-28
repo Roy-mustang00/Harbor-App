@@ -3,6 +3,7 @@ package app.marsa.android
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Outline
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
@@ -470,6 +471,8 @@ class NativeHome(
     private fun posterWidth(): Int = min(((width() - gutter) / 3.3f).toInt(), dp(150))
     /** Top 10 posters: a little bigger than the others. */
     private fun rankWidth(): Int = (posterWidth() * 1.15f).toInt()
+    /** Top 10 cell: the poster is ~62% of it, the outlined numeral fills the rest. */
+    private fun rankCellWidth(): Int = (rankWidth() / 0.62f).toInt()
     private fun cwWidth(): Int = min(((width() - gutter) / 1.7f).toInt(), dp(300))
     private fun heroHeight(): Int = max(min((height() * 0.76f).toInt(), dp(640)), dp(320))
     /** Genre / language / award / collection tiles: about 2.3 across, 5:4. */
@@ -6889,8 +6892,8 @@ class NativeHome(
         private val bigSub = label("", if (kind == C_FEATURE) 13.5f else 11.5f, lines = if (kind == C_FEATURE) 3 else 1)
         private var row: HomeRow? = null
         private val titleBelow get() = kind == C_POSTER || kind == C_RANK || kind == C_CW
-        /** The picture's rounded frame. */
-        private val frame: FrameLayout = box
+        /** The picture's rounded frame. For Top 10 it sits inside the cell, over the numeral. */
+        private val frame: FrameLayout = if (kind == C_RANK) FrameLayout(ctx) else box
         /** The wide card: a label on top, the rating, a Play button. */
         private val kicker = label("", 11.5f, bold = true, lines = 1)
         private val stats = LinearLayout(ctx)
@@ -6914,6 +6917,11 @@ class NativeHome(
             frame.outlineProvider = roundOutline(dp(12).toFloat())
             image.scaleType = ImageView.ScaleType.CENTER_CROP
             col.addView(box)
+            if (kind == C_RANK) {
+                // Netflix-style: huge outlined numeral at the start, poster over its inner edge.
+                box.addView(rankNumber, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
+                box.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
+            }
             frame.addView(image, FrameLayout.LayoutParams(MATCH, MATCH))
 
             when (kind) {
@@ -7024,16 +7032,18 @@ class NativeHome(
                 })
             }
             if (kind == C_RANK) {
-                // Top 10: the whole poster clear; under it the number, big and bold in the
-                // accent colour (two digits read as easily as one), the title beside it.
+                // Top 10: outlined numeral behind the poster (transparent fill, thin stroke);
+                // the title alone under the poster.
                 rankNumber.includeFontPadding = false
-                rankNumber.typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+                rankNumber.typeface = Typeface.create("sans-serif", Typeface.BOLD)
                 rankNumber.maxLines = 1
                 rankNumber.ellipsize = null
+                rankNumber.paint.style = Paint.Style.STROKE
+                rankNumber.paint.strokeWidth = dp(2).toFloat().coerceAtLeast(2f)
+                rankNumber.paint.strokeJoin = Paint.Join.ROUND
                 rankLine.orientation = LinearLayout.HORIZONTAL
-                rankLine.gravity = Gravity.CENTER_VERTICAL
-                rankLine.addView(rankNumber, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-                rankLine.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8) })
+                rankLine.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                rankLine.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 col.addView(rankLine, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             } else {
                 col.addView(title, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
@@ -7079,21 +7089,21 @@ class NativeHome(
             }
             val w = if (fixedWidth > 0) fixedWidth else when (kind) {
                 C_CW -> cwWidth()
-                C_RANK -> rankWidth()
+                C_RANK -> rankCellWidth()
                 C_TILE -> tileWidth()
                 C_LOGO -> logoWidth()
                 C_FEATURE -> featureWidth()
                 C_LEAD -> dp(280)
                 else -> posterWidth()
             }
-            val posterW = w
+            val posterW = if (kind == C_RANK) (w * 0.62f).toInt() else w
             val h = when (kind) {
                 C_CW -> w * 9 / 16
                 C_LEAD -> dp(216)
                 C_TILE -> if (r.ratio > 0f) (w * r.ratio).toInt() else w * 4 / 5
                 C_LOGO -> dp(80)
                 C_FEATURE -> max(min(w * 10 / 16, dp(440)), dp(300))
-                else -> w * 3 / 2
+                else -> posterW * 3 / 2
             }
             val lp = box.layoutParams as LinearLayout.LayoutParams
             if (lp.width != w || lp.height != h) {
@@ -7102,7 +7112,26 @@ class NativeHome(
                 box.layoutParams = lp
             }
             if (kind == C_RANK) {
-                rankNumber.setTextSize(TypedValue.COMPLEX_UNIT_PX, (w * 0.3f).coerceIn(dp(26).toFloat(), dp(48).toFloat()))
+                // Numeral cap height ≈ poster height; "10" shrinks to fit the cell.
+                val flp = frame.layoutParams as FrameLayout.LayoutParams
+                if (flp.width != posterW || flp.height != h) {
+                    flp.width = posterW
+                    flp.height = h
+                    frame.layoutParams = flp
+                }
+                val tlp = title.layoutParams as LinearLayout.LayoutParams
+                if (tlp.width != posterW) {
+                    tlp.width = posterW
+                    title.layoutParams = tlp
+                }
+                // Drop the numeral so its baseline sits at the poster's bottom edge
+                // (the text box is taller than the digit; without this the top clips).
+                val nlp = rankNumber.layoutParams as FrameLayout.LayoutParams
+                val drop = -(h * 0.22f).toInt()
+                if (nlp.bottomMargin != drop) {
+                    nlp.bottomMargin = drop
+                    rankNumber.layoutParams = nlp
+                }
             } else {
                 val tlp = title.layoutParams as LinearLayout.LayoutParams
                 if (tlp.width != posterW) {
@@ -7186,7 +7215,8 @@ class NativeHome(
                 }
                 C_RANK -> {
                     rankNumber.text = if (c.rank > 0) c.rank.toString() else ""
-                    rankNumber.setTextColor(colors.accent)
+                    rankNumber.setTextColor(withAlpha(colors.ink, 0.55f))
+                    rankNumber.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * if (c.rank >= 10) 0.80f else 1.18f)
                 }
                 C_LEAD -> {
                     shade.background = GradientDrawable(

@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.2.3", note: "Top 10 rows get the big outlined numbers behind the posters." },
   { version: "1.2.2", note: "Nuvio sign-in with a code: approve at nuvio.tv/link, no password typed in the app." },
   { version: "1.2.1", note: "Nuvio sign-in now says the real reason when it fails (wrong password, rate limit, or network) instead of blaming the password." },
   { version: "1.2.0", note: "Nuvio account addon sync: sign in next to Stremio and your addon list mirrors to Nuvio, including addons too large for Stremio." },
