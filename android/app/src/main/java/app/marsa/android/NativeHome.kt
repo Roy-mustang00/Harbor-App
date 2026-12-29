@@ -1,6 +1,7 @@
 package app.marsa.android
 
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Paint
@@ -6873,7 +6874,7 @@ class NativeHome(
         val image = NetImage(ctx)
         private val title = label("", 13f, lines = if (kind == C_CW) 1 else 2)
         private val badge = LinearLayout(ctx)
-        private val rankNumber = label("", 32f, bold = true, lines = 1)
+        private val rankNumber = RankNumeralView(ctx)
         /** Top 10: the number and the title, side by side under the poster. */
         private val rankLine = LinearLayout(ctx)
         private val sub = label("", 11f, lines = 1)
@@ -6926,9 +6927,11 @@ class NativeHome(
                 box.clipToPadding = false
                 col.clipChildren = false
                 col.clipToPadding = false
-                // Netflix-style: huge outlined numeral at the start, poster over its inner edge.
-                box.addView(rankNumber, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START))
-                box.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END))
+                // Netflix-style, physical LTR whatever the UI direction: huge outlined
+                // numeral at the left, poster at the right over its inner edge. (START/END
+                // in RTL put the poster over the numeral's left side, hiding the 1 of 10.)
+                box.addView(rankNumber, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.LEFT))
+                box.addView(frame, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.RIGHT))
             }
             frame.addView(image, FrameLayout.LayoutParams(MATCH, MATCH))
 
@@ -7040,20 +7043,10 @@ class NativeHome(
                 })
             }
             if (kind == C_RANK) {
-                // Top 10: outlined numeral behind the poster (transparent fill, thin stroke);
-                // the title alone under the poster.
-                rankNumber.includeFontPadding = false
-                rankNumber.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-                rankNumber.maxLines = 1
-                rankNumber.ellipsize = null
-                rankNumber.paint.style = Paint.Style.STROKE
-                rankNumber.paint.strokeWidth = dp(3).toFloat().coerceAtLeast(3f)
-                rankNumber.paint.strokeJoin = Paint.Join.ROUND
-                // Padding inside the view so its own bounds never clip the stroke
-                // (top and outer edge); accounted for in bind()'s strip math.
-                rankNumber.setPaddingRelative(dp(3), dp(3), dp(3), 0)
+                // Top 10: outlined numeral behind the poster (drawn by RankNumeralView);
+                // the title alone under the poster, aligned with its physical right edge.
                 rankLine.orientation = LinearLayout.HORIZONTAL
-                rankLine.gravity = Gravity.CENTER_VERTICAL or Gravity.END
+                rankLine.gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
                 rankLine.addView(title, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 col.addView(rankLine, LinearLayout.LayoutParams(MATCH, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
             } else {
@@ -7110,7 +7103,7 @@ class NativeHome(
             var posterW = if (kind == C_RANK) {
                 if (fixedWidth > 0) (w * 0.76f).toInt() else rankWidth()
             } else w
-            val h = when (kind) {
+            var h = when (kind) {
                 C_CW -> w * 9 / 16
                 C_LEAD -> dp(216)
                 C_TILE -> if (r.ratio > 0f) (w * r.ratio).toInt() else w * 4 / 5
@@ -7118,46 +7111,38 @@ class NativeHome(
                 C_FEATURE -> max(min(w * 10 / 16, dp(440)), dp(300))
                 else -> posterW * 3 / 2
             }
-            // Top 10: the cell is poster + a measured strip of the numeral (below),
-            // with dp(8) of vertical headroom so the digit's top/stroke never clip.
+            // Top 10: the cell is poster + a measured strip of the numeral (below).
             var cellW = w
             var boxH = h
             if (kind == C_RANK) {
                 val ten = c.rank >= 10
-                // In RTL the poster covers the numeral's left side, so "10" would hide
-                // the 1 and show only the 0. Mirror the glyphs: 1 at the outer edge,
-                // 0 sliding under the poster (reads 10 right-to-left, as in Arabic).
-                val txt = when {
-                    c.rank <= 0 -> ""
-                    ten && model?.rtl == true -> "01"
-                    else -> c.rank.toString()
+                val txt = if (c.rank <= 0) "" else c.rank.toString()
+                val stroke = dp(3)
+                // Measure the actual ink bounds on this device's font, then derive the
+                // cell from them: visibleStrip of the digit shows at the left, the poster
+                // (physical right) covers the rest. In a fixed-width grid cell, shrink
+                // the poster instead so poster + strip + stroke still equals the cell.
+                var bounds = Rect()
+                var visibleStrip = 0
+                repeat(if (fixedWidth > 0) 3 else 1) {
+                    bounds = rankNumber.setRank(
+                        txt,
+                        targetH = h * if (ten) 0.78f else 0.88f,
+                        scaleX = if (ten) 0.65f else 0.90f,
+                        strokePx = stroke.toFloat(),
+                    )
+                    visibleStrip = (bounds.width() * if (ten) 0.62f else 0.50f).toInt()
+                    if (fixedWidth > 0) {
+                        posterW = (w - visibleStrip - stroke).coerceAtLeast(dp(40))
+                        h = posterW * 3 / 2
+                    }
                 }
-                rankNumber.text = txt
-                rankNumber.textScaleX = if (ten) 0.62f else 0.9f
-                rankNumber.letterSpacing = if (ten) -0.03f else 0f
-                // Size by measured glyph height (font metrics vary by device):
-                // digit height = 90% of poster height (80% for "10"), so with the
-                // baseline on the poster's bottom edge its top sits 10% of the
-                // poster height below the poster's top — fully inside the cell.
-                rankNumber.setTextSize(TypedValue.COMPLEX_UNIT_PX, h.toFloat())
-                val bounds = Rect()
-                if (txt.isNotEmpty()) rankNumber.paint.getTextBounds(txt, 0, txt.length, bounds)
-                if (bounds.height() > 0) {
-                    val target = h * if (ten) 0.80f else 0.90f
-                    rankNumber.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * target / bounds.height())
-                }
-                // Measured digit width -> visible strip: 38% of a single digit
-                // (poster covers the inner 62%, no gap), 58% of "10" so the 1 is
-                // fully visible plus part of the 0. Cell = poster + strip + dp(3)
-                // outer inset so the stroke is not cut at the cell edge.
-                val digitW = if (txt.isEmpty()) 0f else rankNumber.paint.measureText(txt)
-                val strip = digitW * if (ten) 0.58f else 0.38f
-                if (fixedWidth <= 0) cellW = posterW + strip.toInt() + dp(3)
-                boxH = h + dp(8)
+                cellW = if (fixedWidth > 0) w else posterW + visibleStrip + stroke
+                boxH = h
                 val flp = frame.layoutParams as FrameLayout.LayoutParams
                 flp.width = posterW
                 flp.height = h
-                flp.topMargin = dp(4)
+                flp.topMargin = 0
                 frame.layoutParams = flp
                 val tlp = title.layoutParams as LinearLayout.LayoutParams
                 if (tlp.width != posterW) {
@@ -7165,15 +7150,12 @@ class NativeHome(
                     title.layoutParams = tlp
                 }
                 val nlp = rankNumber.layoutParams as FrameLayout.LayoutParams
-                // Outer inset; in a fixed-width grid cell, shift start-ward so the
-                // visible strip is still exactly `strip`.
-                nlp.marginStart = if (fixedWidth > 0) {
-                    max(0, (cellW - posterW - strip).toInt() - dp(3))
-                } else 0
-                // Baseline on the poster's bottom edge (dp(4) above the box bottom,
-                // matching the frame's top margin + headroom).
-                nlp.bottomMargin = dp(4) - rankNumber.paint.fontMetrics.descent.toInt()
+                nlp.width = bounds.width() + 2 * stroke
+                nlp.height = bounds.height() + 2 * stroke
+                nlp.leftMargin = 0
+                nlp.bottomMargin = 0
                 rankNumber.layoutParams = nlp
+                rankNumber.visibility = if (txt.isEmpty()) View.GONE else View.VISIBLE
             }
             val lp = box.layoutParams as LinearLayout.LayoutParams
             if (lp.width != cellW || lp.height != boxH) {
@@ -7266,7 +7248,7 @@ class NativeHome(
                 }
                 C_RANK -> {
                     // Text, size and position are set in the sizing block above.
-                    rankNumber.setTextColor(withAlpha(colors.ink, 0.55f))
+                    rankNumber.inkColor = withAlpha(colors.ink, 0.55f)
                 }
                 C_LEAD -> {
                     shade.background = GradientDrawable(
@@ -7980,5 +7962,54 @@ private class FitText(ctx: Context, private val full: String, private val short:
             if (text.toString() != want) text = want
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+}
+
+/**
+ * A Top 10 numeral: huge outlined digit(s) drawn on Canvas from their measured ink bounds,
+ * so the view is exactly bounds + stroke on every side and the glyph top/edges never clip
+ * (a TextView's line box clipped them). [setRank] sizes the glyph to [targetH] of ink height
+ * and returns the ink bounds for the cell math in bind().
+ */
+private class RankNumeralView(ctx: Context) : View(ctx) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    }
+    private var text = ""
+    private val bounds = Rect()
+    private var strokePx = 0f
+
+    var inkColor: Int
+        get() = paint.color
+        set(value) {
+            if (paint.color != value) {
+                paint.color = value
+                invalidate()
+            }
+        }
+
+    fun setRank(text: String, targetH: Float, scaleX: Float, strokePx: Float): Rect {
+        this.text = text
+        this.strokePx = strokePx
+        paint.strokeWidth = strokePx
+        paint.textScaleX = scaleX
+        bounds.setEmpty()
+        if (text.isNotEmpty() && targetH > 0f) {
+            paint.textSize = targetH
+            paint.getTextBounds(text, 0, text.length, bounds)
+            if (bounds.height() > 0) {
+                paint.textSize = targetH * targetH / bounds.height()
+                paint.getTextBounds(text, 0, text.length, bounds)
+            }
+        }
+        invalidate()
+        return Rect(bounds)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (text.isEmpty() || bounds.isEmpty) return
+        canvas.drawText(text, strokePx - bounds.left, strokePx - bounds.top, paint)
     }
 }
