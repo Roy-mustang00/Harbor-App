@@ -469,10 +469,10 @@ class NativeHome(
 
     /** About 3.3 posters across a phone (like the web layout), never bigger than 150dp. */
     private fun posterWidth(): Int = min(((width() - gutter) / 3.3f).toInt(), dp(150))
-    /** Top 10 posters: a little bigger than the others. */
-    private fun rankWidth(): Int = (posterWidth() * 1.15f).toInt()
-    /** Top 10 cell: the poster is ~62% of it, the outlined numeral fills the rest. */
-    private fun rankCellWidth(): Int = (rankWidth() / 0.62f).toInt()
+    /** Top 10 posters: about the normal poster size (the numeral takes the extra room). */
+    private fun rankWidth(): Int = posterWidth()
+    /** Top 10 cell: poster ~69% of it; the numeral fills the rest and slides under the poster. */
+    private fun rankCellWidth(): Int = (rankWidth() / 0.69f).toInt()
     private fun cwWidth(): Int = min(((width() - gutter) / 1.7f).toInt(), dp(300))
     private fun heroHeight(): Int = max(min((height() * 0.76f).toInt(), dp(640)), dp(320))
     /** Genre / language / award / collection tiles: about 2.3 across, 5:4. */
@@ -6903,7 +6903,7 @@ class NativeHome(
 
         init {
             col.orientation = LinearLayout.VERTICAL
-            col.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = gap }
+            col.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = if (kind == C_RANK) dp(6) else gap }
             col.isClickable = true
             col.isFocusable = true
             col.setOnClickListener { tap("open") }
@@ -7039,7 +7039,7 @@ class NativeHome(
                 rankNumber.maxLines = 1
                 rankNumber.ellipsize = null
                 rankNumber.paint.style = Paint.Style.STROKE
-                rankNumber.paint.strokeWidth = dp(2).toFloat().coerceAtLeast(2f)
+                rankNumber.paint.strokeWidth = dp(3).toFloat().coerceAtLeast(3f)
                 rankNumber.paint.strokeJoin = Paint.Join.ROUND
                 rankLine.orientation = LinearLayout.HORIZONTAL
                 rankLine.gravity = Gravity.CENTER_VERTICAL or Gravity.END
@@ -7096,7 +7096,7 @@ class NativeHome(
                 C_LEAD -> dp(280)
                 else -> posterWidth()
             }
-            val posterW = if (kind == C_RANK) (w * 0.62f).toInt() else w
+            val posterW = if (kind == C_RANK) (w * 0.69f).toInt() else w
             val h = when (kind) {
                 C_CW -> w * 9 / 16
                 C_LEAD -> dp(216)
@@ -7112,7 +7112,8 @@ class NativeHome(
                 box.layoutParams = lp
             }
             if (kind == C_RANK) {
-                // Numeral cap height ≈ poster height; "10" shrinks to fit the cell.
+                // Numeral cap height ≈ 80% of the poster, bottom-aligned with it;
+                // condensed so the poster overlaps ~a third of the digit (no gap).
                 val flp = frame.layoutParams as FrameLayout.LayoutParams
                 if (flp.width != posterW || flp.height != h) {
                     flp.width = posterW
@@ -7127,7 +7128,7 @@ class NativeHome(
                 // Drop the numeral so its baseline sits at the poster's bottom edge
                 // (the text box is taller than the digit; without this the top clips).
                 val nlp = rankNumber.layoutParams as FrameLayout.LayoutParams
-                val drop = -(h * 0.22f).toInt()
+                val drop = -(h * if (c.rank >= 10) 0.185f else 0.23f).toInt()
                 if (nlp.bottomMargin != drop) {
                     nlp.bottomMargin = drop
                     rankNumber.layoutParams = nlp
@@ -7216,7 +7217,9 @@ class NativeHome(
                 C_RANK -> {
                     rankNumber.text = if (c.rank > 0) c.rank.toString() else ""
                     rankNumber.setTextColor(withAlpha(colors.ink, 0.55f))
-                    rankNumber.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * if (c.rank >= 10) 0.80f else 1.18f)
+                    rankNumber.setTextSize(TypedValue.COMPLEX_UNIT_PX, h * if (c.rank >= 10) 0.88f else 1.10f)
+                    rankNumber.textScaleX = if (c.rank >= 10) 0.62f else 0.78f
+                    rankNumber.letterSpacing = if (c.rank >= 10) -0.05f else 0f
                 }
                 C_LEAD -> {
                     shade.background = GradientDrawable(

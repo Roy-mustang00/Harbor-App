@@ -374,6 +374,8 @@ const settings: Record<string, string> = {
   "Approval received, but sign-in didn't finish. Try again.":
     "وصلت الموافقة، لكن تسجيل الدخول لم يكتمل. حاول مجدداً.",
   "Use email and password instead": "استخدم البريد وكلمة المرور بدلاً من ذلك",
+  "Top 10 numbers tuned: shorter, bolder, tucked behind the posters.":
+    "أرقام أفضل 10 اتظبطت: أقصر وأوضح ومخبية جزئياً ورا الملصقات.",
   "Top 10 rows get the big outlined numbers behind the posters.":
     "صفوف أفضل 10 صارت بأرقام كبيرة مفرّغة خلف الملصقات.",
   "Nuvio sign-in with a code: approve at nuvio.tv/link, no password typed in the app.":

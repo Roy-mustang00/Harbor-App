@@ -72,17 +72,18 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
       onFocus={(e) => hoverPreviewFocus(meta, e.currentTarget)}
       onBlur={(e) => hoverPreviewBlur(e.currentTarget)}
       className="group relative w-full min-w-0"
-      style={{ aspectRatio: "228 / 268", containerType: "inline-size" }}
+      style={{ aspectRatio: "228 / 260", containerType: "inline-size" }}
     >
       {/* The box's height even where aspect-ratio isn't applied (old WebViews): its pictures and text sit over it. */}
-      <span aria-hidden className="block" style={{ paddingTop: "117.54%" }} />
+      <span aria-hidden className="block" style={{ paddingTop: "114.04%" }} />
       <span
         aria-hidden
-        className="pointer-events-none absolute -start-[2%] bottom-[7%] font-sans font-extrabold leading-[0.8] text-transparent"
+        className="pointer-events-none absolute start-0 bottom-[9.5%] origin-bottom-left font-sans font-extrabold leading-[0.72] text-transparent rtl:origin-bottom-right"
         style={{
-          fontSize: `calc(100cqw * ${rank >= 10 ? 205 : 295} / 228)`,
-          letterSpacing: "-0.06em",
-          WebkitTextStroke: "2px color-mix(in srgb, var(--color-ink) 55%, transparent)",
+          fontSize: `calc(100cqw * ${rank >= 10 ? 205 : 256} / 228)`,
+          letterSpacing: rank >= 10 ? "-0.05em" : "0em",
+          transform: `scaleX(${rank >= 10 ? 0.62 : 0.78})`,
+          WebkitTextStroke: "3px color-mix(in srgb, var(--color-ink) 55%, transparent)",
         }}
       >
         {rank}
@@ -91,7 +92,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
         onPointerLeave={(e) => hoverPreviewLeave(e.currentTarget)}
-        className="absolute end-0 top-0 z-10 w-[62%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
+        className="absolute end-0 top-0 z-10 w-[69%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
       >
         <Poster
           src={poster.src}
@@ -104,7 +105,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         <AwardDot name={meta.name} year={parseAwardYear(meta.releaseInfo)} />
         <WatchedMark id={meta.id} altIds={altIds} />
       </div>
-      <p className="absolute bottom-0 end-0 w-[62%] truncate text-[12px] text-ink-subtle">
+      <p className="absolute bottom-0 end-0 w-[69%] truncate text-[12px] text-ink-subtle">
         {meta.name}
       </p>
     </button>
@@ -131,17 +132,18 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
       onFocus={(e) => hoverPreviewFocus(meta, e.currentTarget)}
       onBlur={(e) => hoverPreviewBlur(e.currentTarget)}
       className="group relative w-full min-w-0"
-      style={{ aspectRatio: "228 / 268", containerType: "inline-size" }}
+      style={{ aspectRatio: "228 / 260", containerType: "inline-size" }}
     >
       {/* The box's height even where aspect-ratio isn't applied (old WebViews): its pictures and text sit over it. */}
-      <span aria-hidden className="block" style={{ paddingTop: "117.54%" }} />
+      <span aria-hidden className="block" style={{ paddingTop: "114.04%" }} />
       <span
         aria-hidden
-        className="pointer-events-none absolute -start-[2%] bottom-[7%] font-sans font-extrabold leading-[0.8] text-transparent"
+        className="pointer-events-none absolute start-0 bottom-[9.5%] origin-bottom-left font-sans font-extrabold leading-[0.72] text-transparent rtl:origin-bottom-right"
         style={{
-          fontSize: `calc(100cqw * ${rank >= 10 ? 205 : 295} / 228)`,
-          letterSpacing: "-0.06em",
-          WebkitTextStroke: "2px color-mix(in srgb, var(--color-ink) 55%, transparent)",
+          fontSize: `calc(100cqw * ${rank >= 10 ? 205 : 256} / 228)`,
+          letterSpacing: rank >= 10 ? "-0.05em" : "0em",
+          transform: `scaleX(${rank >= 10 ? 0.62 : 0.78})`,
+          WebkitTextStroke: "3px color-mix(in srgb, var(--color-ink) 55%, transparent)",
         }}
       >
         {rank}
@@ -150,7 +152,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
         onPointerLeave={(e) => hoverPreviewLeave(e.currentTarget)}
-        className="absolute end-0 top-0 z-10 w-[62%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
+        className="absolute end-0 top-0 z-10 w-[69%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
       >
         <Poster
           src={poster.src}
@@ -163,7 +165,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
         <AwardDot name={meta.name} year={parseAwardYear(meta.releaseInfo)} />
         <WatchedMark id={meta.id} altIds={altIds} />
       </div>
-      <p className="absolute bottom-0 end-0 w-[62%] truncate text-[12px] text-ink-subtle">
+      <p className="absolute bottom-0 end-0 w-[69%] truncate text-[12px] text-ink-subtle">
         {meta.name}
       </p>
     </button>
