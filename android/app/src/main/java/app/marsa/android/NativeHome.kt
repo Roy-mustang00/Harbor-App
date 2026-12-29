@@ -7117,7 +7117,7 @@ class NativeHome(
             if (kind == C_RANK) {
                 val ten = c.rank >= 10
                 val txt = if (c.rank <= 0) "" else c.rank.toString()
-                val stroke = dp(3)
+                val stroke = (dp(7) + 1) / 2 // 3.5dp
                 // Measure the actual ink bounds on this device's font, then derive the
                 // cell from them: visibleStrip of the digit shows at the left, the poster
                 // (physical right) covers the rest. In a fixed-width grid cell, shrink
@@ -7131,7 +7131,7 @@ class NativeHome(
                         scaleX = if (ten) 0.65f else 0.90f,
                         strokePx = stroke.toFloat(),
                     )
-                    visibleStrip = (bounds.width() * if (ten) 0.62f else 0.50f).toInt()
+                    visibleStrip = (bounds.width() * if (ten) 0.85f else 0.72f).toInt()
                     if (fixedWidth > 0) {
                         posterW = (w - visibleStrip - stroke).coerceAtLeast(dp(40))
                         h = posterW * 3 / 2
@@ -7248,7 +7248,7 @@ class NativeHome(
                 }
                 C_RANK -> {
                     // Text, size and position are set in the sizing block above.
-                    rankNumber.inkColor = withAlpha(colors.ink, 0.55f)
+                    rankNumber.inkColor = withAlpha(colors.ink, 0.75f)
                 }
                 C_LEAD -> {
                     shade.background = GradientDrawable(

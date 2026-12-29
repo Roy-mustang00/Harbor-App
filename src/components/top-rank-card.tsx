@@ -84,7 +84,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
           fontSize: `calc(100cqw * ${rank >= 10 ? 185 : 330} / 228)`,
           letterSpacing: rank >= 10 ? "-0.05em" : "0em",
           transform: `scaleX(${rank >= 10 ? 0.6 : 0.8})`,
-          WebkitTextStroke: "3px color-mix(in srgb, var(--color-ink) 55%, transparent)",
+          WebkitTextStroke: "3.5px color-mix(in srgb, var(--color-ink) 75%, transparent)",
         }}
       >
         {rank}
@@ -93,7 +93,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
         onPointerLeave={(e) => hoverPreviewLeave(e.currentTarget)}
-        className="absolute right-0 top-[1.5%] z-10 w-[76%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
+        className="absolute right-0 top-[11%] z-10 w-[70%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
       >
         <Poster
           src={poster.src}
@@ -106,7 +106,7 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
         <AwardDot name={meta.name} year={parseAwardYear(meta.releaseInfo)} />
         <WatchedMark id={meta.id} altIds={altIds} />
       </div>
-      <p className="absolute bottom-0 right-0 w-[76%] truncate text-right text-[12px] text-ink-subtle">
+      <p className="absolute bottom-0 right-0 w-[70%] truncate text-right text-[12px] text-ink-subtle">
         {meta.name}
       </p>
     </button>
@@ -145,7 +145,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
           fontSize: `calc(100cqw * ${rank >= 10 ? 185 : 330} / 228)`,
           letterSpacing: rank >= 10 ? "-0.05em" : "0em",
           transform: `scaleX(${rank >= 10 ? 0.6 : 0.8})`,
-          WebkitTextStroke: "3px color-mix(in srgb, var(--color-ink) 55%, transparent)",
+          WebkitTextStroke: "3.5px color-mix(in srgb, var(--color-ink) 75%, transparent)",
         }}
       >
         {rank}
@@ -154,7 +154,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
         data-preview-anchor
         onPointerEnter={(e) => hoverPreviewEnter(meta, e.currentTarget, e.buttons)}
         onPointerLeave={(e) => hoverPreviewLeave(e.currentTarget)}
-        className="absolute right-0 top-[1.5%] z-10 w-[76%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
+        className="absolute right-0 top-[11%] z-10 w-[70%] transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0.24,1)] group-hover:-translate-y-2"
       >
         <Poster
           src={poster.src}
@@ -167,7 +167,7 @@ export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta:
         <AwardDot name={meta.name} year={parseAwardYear(meta.releaseInfo)} />
         <WatchedMark id={meta.id} altIds={altIds} />
       </div>
-      <p className="absolute bottom-0 right-0 w-[76%] truncate text-right text-[12px] text-ink-subtle">
+      <p className="absolute bottom-0 right-0 w-[70%] truncate text-right text-[12px] text-ink-subtle">
         {meta.name}
       </p>
     </button>

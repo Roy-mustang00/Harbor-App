@@ -374,6 +374,8 @@ const settings: Record<string, string> = {
   "Approval received, but sign-in didn't finish. Try again.":
     "وصلت الموافقة، لكن تسجيل الدخول لم يكتمل. حاول مجدداً.",
   "Use email and password instead": "استخدم البريد وكلمة المرور بدلاً من ذلك",
+  "Top 10 numbers show more of each digit, brighter and bolder.":
+    "أرقام أفضل 10 صارت تبين أكثر، أوضح وأسمك.",
   "Top 10 numbers rebuilt: drawn behind the posters, and 10 reads correctly.":
     "أرقام أفضل 10 اتبنت من جديد: مرسومة ورا الملصقات، ورقم 10 يقرأ صح.",
   "Top 10 numbers fixed: tucked behind the posters, tops no longer cut, and 10 shows its 1.":

@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.2.7", note: "Top 10 numbers show more of each digit, brighter and bolder." },
   { version: "1.2.6", note: "Top 10 numbers rebuilt: drawn behind the posters, and 10 reads correctly." },
   { version: "1.2.5", note: "Top 10 numbers fixed: tucked behind the posters, tops no longer cut, and 10 shows its 1." },
   { version: "1.2.4", note: "Top 10 numbers tuned: shorter, bolder, tucked behind the posters." },
