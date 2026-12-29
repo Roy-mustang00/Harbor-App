@@ -101,7 +101,7 @@ function Skeleton({ shape }: { shape: RowShape }) {
     return <div className="h-20 w-full rounded-xl bg-elevated/40" />;
   }
   if (shape === "rank") {
-    return <div className="aspect-[228/260] w-full rounded-xl bg-elevated/30" />;
+    return <div className="aspect-[228/300] w-full rounded-xl bg-elevated/30" />;
   }
   if (shape === "tile") {
     return <div className="aspect-[5/4] w-full rounded-2xl bg-elevated/30" />;

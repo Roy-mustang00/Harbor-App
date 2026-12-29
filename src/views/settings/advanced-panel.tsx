@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.2.5", note: "Top 10 numbers fixed: tucked behind the posters, tops no longer cut, and 10 shows its 1." },
   { version: "1.2.4", note: "Top 10 numbers tuned: shorter, bolder, tucked behind the posters." },
   { version: "1.2.3", note: "Top 10 rows get the big outlined numbers behind the posters." },
   { version: "1.2.2", note: "Nuvio sign-in with a code: approve at nuvio.tv/link, no password typed in the app." },
