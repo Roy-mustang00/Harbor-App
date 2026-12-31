@@ -58,6 +58,48 @@ export function nuvioConnected(): boolean {
   return readNuvioSession() != null;
 }
 
+/** Identity of the signed-in account on the active Marsa profile, for binding sync state. */
+export function nuvioIdentity(): string | null {
+  const session = readNuvioSession();
+  if (!session) return null;
+  return `${sessionKey()}|${session.email.trim().toLowerCase()}`;
+}
+
+// 429 cooldown: after a rate limit, no auth/sync request leaves the app until
+// it expires — retrying early only extends the server-side limit (Roy hit a
+// 600s limit that every attempt kept resetting). Persisted per profile.
+const COOLDOWN_KEY_PREFIX = "harbor.nuvio.cooldown.";
+let reloginNeeded = false;
+
+function cooldownUntil(): number {
+  try {
+    return Number(localStorage.getItem(COOLDOWN_KEY_PREFIX + sessionKey()) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function startCooldown(seconds: number | null): void {
+  const wait = Math.min(Math.max(seconds ?? 120, 30), 3600);
+  try {
+    localStorage.setItem(COOLDOWN_KEY_PREFIX + sessionKey(), String(Date.now() + wait * 1000));
+  } catch {
+    /* noop */
+  }
+}
+
+/** Minutes left in the 429 cooldown, or null when requests may go out again. */
+export function nuvioCooldownMinutes(): number | null {
+  const left = cooldownUntil() - Date.now();
+  return left > 0 ? Math.max(1, Math.ceil(left / 60_000)) : null;
+}
+
+/** Why auth is blocked, so the UI can say the real reason instead of "sync failed". */
+export function nuvioAuthProblem(): "rate-limit" | "relogin" | null {
+  if (nuvioCooldownMinutes() != null) return "rate-limit";
+  return reloginNeeded ? "relogin" : null;
+}
+
 function baseHeaders(): Record<string, string> {
   return { apikey: NUVIO_PUBLISHABLE_KEY, "Content-Type": "application/json" };
 }
@@ -89,11 +131,14 @@ type TokenResult = { json: TokenResponse | null; status: number; retryAfterSecon
 
 async function tokenRequestDetailed(body: object): Promise<TokenResult> {
   try {
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 15_000);
     const res = await fetch(`${NUVIO_API}/auth/v1/token?grant_type=${"refresh_token" in body ? "refresh_token" : "password"}`, {
       method: "POST",
       headers: baseHeaders(),
       body: JSON.stringify(body),
-    });
+      signal: ac.signal,
+    }).finally(() => clearTimeout(timer));
     const json = (await res.json().catch(() => null)) as TokenResponse | null;
     const header = Number(res.headers.get("retry-after"));
     const inBody = Number((json?.msg ?? json?.error_description ?? "").match(/(\d+)\s*(?:s\b|seconds?)/i)?.[1]);
@@ -105,18 +150,15 @@ async function tokenRequestDetailed(body: object): Promise<TokenResult> {
   }
 }
 
-async function tokenRequest(body: object): Promise<TokenResponse | null> {
-  const { json, status } = await tokenRequestDetailed(body);
-  if (status < 200 || status >= 300 || !json?.access_token || !json?.refresh_token) return null;
-  return json;
-}
-
 /** Throws NuvioSignInError with the real cause. Never auto-retries a 429. */
 export async function nuvioSignIn(email: string, password: string): Promise<NuvioSession> {
+  const cooling = nuvioCooldownMinutes();
+  if (cooling != null) throw new NuvioSignInError("rate-limit", cooling);
   const cleanEmail = email.trim().toLowerCase();
   const { json, status, retryAfterSeconds } = await tokenRequestDetailed({ email: cleanEmail, password });
   if (!json?.access_token || !json?.refresh_token) {
     if (status === 429) {
+      startCooldown(retryAfterSeconds);
       throw new NuvioSignInError(
         "rate-limit",
         retryAfterSeconds ? Math.max(1, Math.ceil(retryAfterSeconds / 60)) : null,
@@ -132,11 +174,13 @@ export async function nuvioSignIn(email: string, password: string): Promise<Nuvi
     refresh: json.refresh_token,
     email: json.user?.email ?? cleanEmail,
   };
+  reloginNeeded = false;
   writeNuvioSession(session);
   return session;
 }
 
 export function nuvioSignOut(): void {
+  reloginNeeded = false;
   writeNuvioSession(null);
 }
 
@@ -240,6 +284,7 @@ export async function nuvioExchangeDeviceLogin(login: NuvioDeviceLogin): Promise
       email = meJson?.email ?? "Nuvio";
     }
     const session: NuvioSession = { access: json.access_token, refresh: json.refresh_token, email };
+    reloginNeeded = false;
     writeNuvioSession(session);
     return session;
   } catch {
@@ -247,15 +292,40 @@ export async function nuvioExchangeDeviceLogin(login: NuvioDeviceLogin): Promise
   }
 }
 
-async function refreshSession(session: NuvioSession): Promise<NuvioSession | null> {
-  const json = await tokenRequest({ refresh_token: session.refresh });
-  if (!json?.access_token || !json?.refresh_token) return null;
+// Single-flight: refresh tokens rotate (one use each), so two parallel 401s
+// must share one refresh — the second caller reusing the old token would
+// fail and look like a dead session.
+let refreshInFlight: Promise<NuvioSession | null> | null = null;
+
+function refreshSession(session: NuvioSession): Promise<NuvioSession | null> {
+  refreshInFlight ??= doRefreshSession(session).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+async function doRefreshSession(session: NuvioSession): Promise<NuvioSession | null> {
+  const { json, status, retryAfterSeconds } = await tokenRequestDetailed({
+    refresh_token: session.refresh,
+  });
+  if (status === 429) {
+    startCooldown(retryAfterSeconds);
+    return null;
+  }
+  if (!json?.access_token || !json?.refresh_token) {
+    // A refused refresh (400/401/403) means the session is dead: say so
+    // instead of a generic sync failure. Network errors keep the session.
+    if (status === 400 || status === 401 || status === 403) reloginNeeded = true;
+    return null;
+  }
   const next: NuvioSession = {
     access: json.access_token,
     refresh: json.refresh_token,
     email: json.user?.email ?? session.email,
   };
-  writeNuvioSession(next);
+  reloginNeeded = false;
+  // Only store if the account didn't change while refreshing.
+  if (readNuvioSession()?.email === session.email) writeNuvioSession(next);
   return next;
 }
 
@@ -266,6 +336,8 @@ async function refreshSession(session: NuvioSession): Promise<NuvioSession | nul
 async function authedFetch(path: string, init: RequestInit = {}): Promise<Response | null> {
   const session = readNuvioSession();
   if (!session) return null;
+  // In a 429 cooldown nothing goes out: hitting auth again extends the limit.
+  if (nuvioCooldownMinutes() != null) return null;
   const attempt = (s: NuvioSession) =>
     fetch(`${NUVIO_API}${path}`, {
       ...init,
@@ -276,6 +348,11 @@ async function authedFetch(path: string, init: RequestInit = {}): Promise<Respon
       },
     }).catch(() => null);
   let res = await attempt(session);
+  if (res?.status === 429) {
+    const header = Number(res.headers.get("retry-after"));
+    startCooldown(Number.isFinite(header) && header > 0 ? header : null);
+    return null;
+  }
   if (res?.status === 401) {
     const fresh = await refreshSession(session);
     if (!fresh) return null;

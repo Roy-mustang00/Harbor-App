@@ -43,7 +43,11 @@ export function NuvioCard() {
         ? result.added > 0
           ? t("Synced with Nuvio. {count} addon(s) brought in.", { count: result.added })
           : t("Synced with Nuvio.")
-        : t("Nuvio sync failed. Your addons here are unchanged."),
+        : result.error === "rate-limit"
+          ? t("Nuvio is rate-limiting requests. Wait a few minutes and sync again — retrying now only extends the limit.")
+          : result.error === "relogin"
+            ? t("Your Nuvio session expired. Sign out and sign in again to keep syncing.")
+            : t("Nuvio sync failed. Your addons here are unchanged."),
     );
   };
 

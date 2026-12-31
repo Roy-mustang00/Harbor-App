@@ -1,9 +1,11 @@
-import { safeFetch as fetch } from "@/lib/safe-fetch";
+import { timedFetch } from "@/lib/safe-fetch";
 import { readActiveStremioAuthKey } from "./auth";
 import { getUserAddonsRaw, setUserAddons, setUserAddonsDetailed, type Addon } from "./addons";
 import { applyOrderToItems } from "./addons-store/reorder";
 import {
+  nuvioAuthProblem,
   nuvioConnected,
+  nuvioIdentity,
   nuvioPullAddons,
   nuvioPushAddons,
   type NuvioAddonRow,
@@ -291,7 +293,8 @@ function validateManifest(m: unknown): { ok: true; manifest: Addon["manifest"] }
 }
 
 export async function fetchManifestAt(transportUrl: string): Promise<Addon["manifest"]> {
-  const res = await fetch(transportUrl, { headers: { Accept: "application/json" } });
+  // A dead host must not hang an install or a sync: give up after 10s.
+  const res = await timedFetch(transportUrl, { headers: { Accept: "application/json" } }, 10_000);
   if (!res.ok) throw new Error(`Manifest fetch failed (HTTP ${res.status}). Check the URL.`);
   let json: unknown;
   try {
@@ -309,14 +312,29 @@ export async function fetchManifestAt(transportUrl: string): Promise<Addon["mani
 // pull-merge-push and a failed pull writes nothing. The last-synced URL set
 // tells apart "removed here" (was synced, now gone locally -> delete there)
 // from "added elsewhere" (on Nuvio, never synced here -> bring it in).
+// Sync state is bound to the account + Marsa profile it belongs to: two
+// profiles (or a sign-out/sign-in as someone else) must never read each
+// other's last-synced set, or one account's list gets pushed over another's.
+// The old unscoped keys are ignored on purpose: the first sync after this
+// change is a union merge with no deletions.
 const NUVIO_SYNCED_KEY = "harbor.nuvio.synced-urls";
 const NUVIO_STATUS_KEY = "harbor.nuvio.last-sync";
+
+function nuvioStateKey(base: string): string | null {
+  const identity = nuvioIdentity();
+  if (!identity) return null;
+  let hash = 0;
+  for (let i = 0; i < identity.length; i++) hash = (hash * 31 + identity.charCodeAt(i)) | 0;
+  return `${base}.${(hash >>> 0).toString(36)}`;
+}
 
 export type NuvioSyncResult = { ok: boolean; added: number; error: string | null };
 
 function loadNuvioSyncedUrls(): Set<string> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(NUVIO_SYNCED_KEY) ?? "[]");
+    const key = nuvioStateKey(NUVIO_SYNCED_KEY);
+    if (!key) return new Set();
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
     return new Set(Array.isArray(parsed) ? parsed.filter((u): u is string => typeof u === "string") : []);
   } catch {
     return new Set();
@@ -325,6 +343,10 @@ function loadNuvioSyncedUrls(): Set<string> {
 
 export function clearNuvioSyncState(): void {
   try {
+    const synced = nuvioStateKey(NUVIO_SYNCED_KEY);
+    const status = nuvioStateKey(NUVIO_STATUS_KEY);
+    if (synced) localStorage.removeItem(synced);
+    if (status) localStorage.removeItem(status);
     localStorage.removeItem(NUVIO_SYNCED_KEY);
     localStorage.removeItem(NUVIO_STATUS_KEY);
   } catch {
@@ -335,7 +357,8 @@ export function clearNuvioSyncState(): void {
 /** Last sync outcome, for the note under the Nuvio card in Settings. */
 export function readNuvioSyncStatus(): { at: number; ok: boolean; error: string | null } | null {
   try {
-    const raw = localStorage.getItem(NUVIO_STATUS_KEY);
+    const key = nuvioStateKey(NUVIO_STATUS_KEY);
+    const raw = key ? localStorage.getItem(key) : null;
     return raw ? (JSON.parse(raw) as { at: number; ok: boolean; error: string | null }) : null;
   } catch {
     return null;
@@ -344,10 +367,13 @@ export function readNuvioSyncStatus(): { at: number; ok: boolean; error: string 
 
 function recordNuvioSync(result: NuvioSyncResult): NuvioSyncResult {
   try {
-    localStorage.setItem(
-      NUVIO_STATUS_KEY,
-      JSON.stringify({ at: Date.now(), ok: result.ok, error: result.error }),
-    );
+    const key = nuvioStateKey(NUVIO_STATUS_KEY);
+    if (key) {
+      localStorage.setItem(
+        key,
+        JSON.stringify({ at: Date.now(), ok: result.ok, error: result.error }),
+      );
+    }
   } catch {
     /* noop */
   }
@@ -373,10 +399,18 @@ export function syncNuvioAddons(): Promise<NuvioSyncResult> {
 
 async function doSyncNuvioAddons(): Promise<NuvioSyncResult> {
   try {
+    const identity = nuvioIdentity();
+    if (!identity) return { ok: false, added: 0, error: null };
     const remote = await nuvioPullAddons();
     // Strict read: no pull, no push. A list built from a failed read would
     // replace the account's whole collection.
-    if (!remote) return recordNuvioSync({ ok: false, added: 0, error: "pull-failed" });
+    if (!remote) {
+      return recordNuvioSync({ ok: false, added: 0, error: nuvioAuthProblem() ?? "pull-failed" });
+    }
+    // Account or profile changed while pulling: this list is not theirs.
+    if (nuvioIdentity() !== identity) {
+      return { ok: false, added: 0, error: "account-changed" };
+    }
 
     const syncedBefore = loadNuvioSyncedUrls();
     const local = loadInstalled();
@@ -387,20 +421,34 @@ async function doSyncNuvioAddons(): Promise<NuvioSyncResult> {
     // synced before and removed locally — those stay deleted).
     let added = 0;
     const remoteOnly: NuvioAddonRow[] = [];
-    for (const row of remote) {
-      if (localUrls.has(row.url) || syncedBefore.has(row.url)) continue;
+    // Rows whose manifest could not be fetched (host down for an hour): they
+    // stay in the push AND stay out of the synced set, so the next sync
+    // retries bringing them in instead of treating them as removed here and
+    // deleting them from the account for good.
+    const unresolved = new Set<string>();
+    const toBringIn = remote.filter((row) => !localUrls.has(row.url) && !syncedBefore.has(row.url));
+    // Parallel with per-manifest timeouts: two dead hosts used to stall the
+    // first sync for minutes, one after the other.
+    const fetched = await Promise.all(
+      toBringIn.map(async (row) => {
+        try {
+          return { row, manifest: await fetchManifestAt(row.url) };
+        } catch {
+          return { row, manifest: null };
+        }
+      }),
+    );
+    for (const { row, manifest } of fetched) {
       remoteOnly.push(row);
-      try {
-        const manifest = await fetchManifestAt(row.url);
-        local.push({ id: manifest.id, transportUrl: row.url, installedAt: Date.now(), manifest });
-        localUrls.add(row.url);
-        if (!row.enabled) disabled.add(row.url);
-        else disabled.delete(row.url);
-        added++;
-      } catch {
-        // Dead manifest: keep the row in the push below so syncing from this
-        // device doesn't delete it from the account.
+      if (!manifest) {
+        unresolved.add(row.url);
+        continue;
       }
+      local.push({ id: manifest.id, transportUrl: row.url, installedAt: Date.now(), manifest });
+      localUrls.add(row.url);
+      if (!row.enabled) disabled.add(row.url);
+      else disabled.delete(row.url);
+      added++;
     }
     if (added > 0) {
       saveInstalled(local);
@@ -429,11 +477,28 @@ async function doSyncNuvioAddons(): Promise<NuvioSyncResult> {
     if (unexplainedMissing.length > 0) {
       return recordNuvioSync({ ok: false, added, error: "shrink-guard" });
     }
+    // Never push an empty list over a non-empty account: a wiped/corrupt
+    // local list with a surviving synced set would erase everything.
+    if (merged.length === 0 && (remote.length > 0 || syncedBefore.size > 0)) {
+      return recordNuvioSync({ ok: false, added, error: "shrink-guard" });
+    }
+    // Last check before the full-replace write: same account, same profile.
+    if (nuvioIdentity() !== identity) {
+      return { ok: false, added, error: "account-changed" };
+    }
 
     const pushed = await nuvioPushAddons(merged);
-    if (!pushed) return recordNuvioSync({ ok: false, added, error: "push-failed" });
+    if (!pushed) {
+      return recordNuvioSync({ ok: false, added, error: nuvioAuthProblem() ?? "push-failed" });
+    }
     try {
-      localStorage.setItem(NUVIO_SYNCED_KEY, JSON.stringify(merged.map((r) => r.url)));
+      const key = nuvioStateKey(NUVIO_SYNCED_KEY);
+      if (key && nuvioIdentity() === identity) {
+        localStorage.setItem(
+          key,
+          JSON.stringify(merged.filter((r) => !unresolved.has(r.url)).map((r) => r.url)),
+        );
+      }
     } catch {
       /* noop */
     }

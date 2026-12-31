@@ -176,7 +176,10 @@ async function fromApi(): Promise<Latest | null> {
   const init = { headers: { Accept: "application/vnd.github+json" } };
   let res: Response;
   try {
-    res = await fetch(url, init);
+    // A hung connection must not leave the card on "checking" forever.
+    const ac = new AbortController();
+    const timer = setTimeout(() => ac.abort(), 15000);
+    res = await fetch(url, { ...init, signal: ac.signal }).finally(() => clearTimeout(timer));
   } catch {
     res = await androidFetch(url, { ...init, timeoutMs: 15000 });
   }

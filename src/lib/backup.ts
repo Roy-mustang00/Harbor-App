@@ -103,6 +103,9 @@ function settingsKeepingSecrets(restored: string, current: string | null): strin
 function isPortable(key: string): boolean {
   if (!key.startsWith("harbor.")) return false;
   if (key === "harbor.auth" || key.startsWith("harbor.auth.")) return false;
+  // Nuvio sessions (access + refresh tokens) never leave the device in a
+  // backup, with or without secrets: the file is plain text.
+  if (key.startsWith("harbor.nuvio.")) return false;
   if (key === "harbor.together.clientId") return false;
   return true;
 }

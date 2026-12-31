@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.3.0", note: "Data protection: Nuvio sync can no longer delete addons whose host is temporarily down, sync state is bound to your account, backups no longer carry Nuvio tokens, and rate limits are respected instead of retried." },
   { version: "1.2.7", note: "Top 10 numbers show more of each digit, brighter and bolder." },
   { version: "1.2.6", note: "Top 10 numbers rebuilt: drawn behind the posters, and 10 reads correctly." },
   { version: "1.2.5", note: "Top 10 numbers fixed: tucked behind the posters, tops no longer cut, and 10 shows its 1." },

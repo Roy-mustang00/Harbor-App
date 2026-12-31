@@ -392,6 +392,12 @@ const settings: Record<string, string> = {
     "فشلت المزامنة مع Nuvio. إضافاتك هنا كما هي.",
   "Last Nuvio sync failed. Your addons here are unchanged.":
     "فشلت آخر مزامنة مع Nuvio. إضافاتك هنا كما هي.",
+  "Nuvio is rate-limiting requests. Wait a few minutes and sync again — retrying now only extends the limit.":
+    "Nuvio يحدّ من الطلبات حالياً. انتظر بضع دقائق ثم زامن من جديد — المحاولة الآن تطيل الحد فقط.",
+  "Your Nuvio session expired. Sign out and sign in again to keep syncing.":
+    "انتهت جلسة Nuvio. سجّل الخروج ثم الدخول من جديد لمتابعة المزامنة.",
+  "Data protection: Nuvio sync can no longer delete addons whose host is temporarily down, sync state is bound to your account, backups no longer carry Nuvio tokens, and rate limits are respected instead of retried.":
+    "حماية البيانات: مزامنة Nuvio لم تعد تحذف إضافات توقف مضيفها مؤقتاً، وحالة المزامنة مربوطة بحسابك، والنسخ الاحتياطية لم تعد تحمل رموز Nuvio، وحدود المعدل تُحترم بدل إعادة المحاولة.",
   "Installed and synced to Nuvio — too large for your Stremio account":
     "ثُبّتت وزُومنت مع Nuvio — أكبر من حد حسابك في Stremio",
   "Installed, but syncing to Nuvio failed": "ثُبّتت، لكن المزامنة مع Nuvio فشلت",
