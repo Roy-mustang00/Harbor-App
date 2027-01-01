@@ -48,8 +48,18 @@ class Downloads private constructor(private val ctx: Context) {
     private val lock = Any()
     private val subsLock = Any()
     private val tasks = LinkedHashMap<String, Task>()
+    /**
+     * Deleted downloads whose worker is still winding down (guarded by [lock]). Aborting a
+     * transfer is not instant — it can be connecting, between reads, or syncing — so until
+     * that worker exits it is still the only writer allowed in its folder: a download of the
+     * same id started meanwhile queues behind it instead of opening the same .part file as a
+     * second writer (two writers splice/truncate each other's bytes), and the folder is only
+     * wiped when the worker actually leaves (runTask), before the replacement launches.
+     */
+    private val retiring = HashMap<String, Task>()
     private val subsCounts = ConcurrentHashMap<String, Int>()
     private var wake: ScheduledFuture<*>? = null
+    private var netPump: ScheduledFuture<*>? = null
 
     private class Task(
         val id: String,
@@ -80,6 +90,13 @@ class Downloads private constructor(private val ctx: Context) {
         @Volatile var stop = false
         @Volatile var transfer: HttpTransfer? = null
         var worker: Thread? = null
+        /** Subtitles to save once a deleted predecessor's worker has left the folder (see
+         *  [retiring]): saving them earlier would put them in the folder that worker's exit
+         *  is about to wipe. Guarded by [lock]. */
+        var pendingSubs: JSONArray? = null
+        /** Told (true = the save ran, false = this download was deleted first) after
+         *  [pendingSubs] is saved. Guarded by [lock]. */
+        val pendingSubDone = ArrayList<(Boolean) -> Unit>()
     }
 
     private fun root(): File? = ctx.getExternalFilesDir(Environment.DIRECTORY_MOVIES)?.let { File(it, "Harbor") }
@@ -113,17 +130,25 @@ class Downloads private constructor(private val ctx: Context) {
             // The check and the entry in one step, so two starts of one id can't both get through.
             synchronized(lock) {
                 val old = tasks[id]
-                // Started twice (a double tap, or delete + download again at once): one transfer per
-                // id. While the old one runs, this start is a no-op; its worker would otherwise
-                // delete the folder (with the new .part) when it ends.
+                // Started twice (a double tap): one transfer per id. While the old one runs,
+                // this start is a no-op.
                 if (old != null && (old.worker != null || old.state == RUNNING || old.state == QUEUED || old.state == WAITING)) {
                     return out.put("ok", true).put("already", true).toString()
                 }
+                // Deleted and downloaded again at once: the deleted worker may still be
+                // writing the same .part. This download is queued, but pump() won't launch
+                // it (and its subtitles wait, below) until that worker has left and the
+                // folder has been wiped — see [retiring].
                 tasks[id] = t
                 persist(t)
             }
             prefs.edit().putString("ua:$id", ua).apply()
-            j.optJSONArray("subtitles")?.let { subs -> if (subs.length() > 0) background { saveSubtitles(id, dir, subs, ua) } }
+            // A fresh user action: the waiting-for-Wi-Fi service grace starts over (the
+            // Android daily-timeout suppression does not — only opening the app clears it).
+            DownloadService.clearWaitingGrace()
+            j.optJSONArray("subtitles")?.takeIf { it.length() > 0 }?.let { subs ->
+                if (!queuePendingSubs(t, subs)) background { saveSubtitles(id, dir, subs, ua, t) }
+            }
             pump()
             out.put("ok", true)
         } catch (e: Exception) {
@@ -163,6 +188,7 @@ class Downloads private constructor(private val ctx: Context) {
             t.reason = null
             persist(t)
         }
+        DownloadService.clearWaitingGrace() // a user action: the waiting grace starts over
         pump()
         return true
     }
@@ -195,6 +221,7 @@ class Downloads private constructor(private val ctx: Context) {
             t.http = 0
             persist(t)
         }
+        DownloadService.clearWaitingGrace() // a user action: the waiting grace starts over
         pump()
         return true
     }
@@ -228,22 +255,48 @@ class Downloads private constructor(private val ctx: Context) {
 
     /** Cancel and/or delete for good: the video, its subtitles and the folder. */
     fun delete(id: String): Boolean {
-        val t = synchronized(lock) { tasks.remove(id) }
+        var orphanedSubs: List<(Boolean) -> Unit> = emptyList()
+        val t = synchronized(lock) {
+            val removed = tasks.remove(id)
+            if (removed != null) {
+                // Its worker is still writing: it retires (see [retiring]) and wipes the
+                // folder itself when it leaves. Deleting the folder here, or letting a
+                // re-download of the same id start writing the same .part now, would race it.
+                if (removed.worker != null) retiring[id] = removed
+                if (removed.pendingSubDone.isNotEmpty()) {
+                    orphanedSubs = ArrayList(removed.pendingSubDone)
+                    removed.pendingSubDone.clear()
+                    removed.pendingSubs = null
+                }
+            }
+            // Only wipe now when no retiring worker owns the folder (this download's, or a
+            // predecessor's when a queued replacement is the one being deleted): that worker
+            // wipes it on exit, before anything else may write there. Under the lock, so a
+            // start() of the same id can't register (and launch) in between.
+            if (!retiring.containsKey(id)) dirFor(id)?.deleteRecursively()
+            // Under the lock too: a re-start registering after this must not have its saved
+            // state removed by this delete finishing late.
+            prefs.edit().remove(id).remove("ua:$id").apply()
+            subsCounts.remove(id)
+            removed
+        }
         if (t != null) {
             t.stop = true
             t.transfer?.abort()
             if (t.legacyDm >= 0) removeFromSystemDownloader(t.legacyDm)
         }
-        dirFor(id)?.deleteRecursively()
-        prefs.edit().remove(id).remove("ua:$id").apply()
-        subsCounts.remove(id)
+        orphanedSubs.forEach { it(false) }
         pump()
         return true
     }
 
     /** Opening the app: carry on with anything that stalled while it was away (e.g. Android
-     *  ended the background service after its daily time). */
-    fun kick() = pump()
+     *  ended the background service after its daily time). Being in the foreground again is
+     *  also what lifts the service's restart suppression after such a timeout. */
+    fun kick() {
+        DownloadService.appForegrounded()
+        pump()
+    }
 
     /** {<id>: {status, received, total, reason, subs}} for every download. */
     fun status(): String {
@@ -332,6 +385,7 @@ class Downloads private constructor(private val ctx: Context) {
     /** Starts what can start (two at a time), schedules the next retry, keeps the service up. */
     private fun pump() {
         var active: Boolean
+        var runningNow = 0
         synchronized(lock) {
             val now = System.currentTimeMillis()
             val net = network()
@@ -343,6 +397,9 @@ class Downloads private constructor(private val ctx: Context) {
                     if (ready) t.state = QUEUED
                 }
                 if (t.state != QUEUED) continue
+                // A deleted predecessor's worker still owns this id's folder/.part: queue
+                // behind it (its exit pumps again) rather than write the same file.
+                if (retiring.containsKey(t.id)) continue
                 if (!online) {
                     t.state = WAITING
                     t.waitingFor = if (net == NET_METERED) WAIT_WIFI else WAIT_NETWORK
@@ -351,25 +408,35 @@ class Downloads private constructor(private val ctx: Context) {
                 if (running >= MAX_PARALLEL) continue
                 if (launch(t)) running++
             }
+            runningNow = tasks.values.count { it.state == RUNNING }
             active = tasks.values.any { it.state == QUEUED || it.state == RUNNING || it.state == WAITING }
-            holdWakeLock(running > 0)
+            holdWakeLock(runningNow > 0)
             scheduleWake(now)
         }
-        if (active) DownloadService.ensureRunning(ctx)
+        // Waiting-only work (for Wi-Fi / the network / a retry) keeps the service only for a
+        // grace period, and never restarts it after Android's daily timeout — see
+        // DownloadService. Something actually running always may.
+        if (active) DownloadService.ensureRunning(ctx, waitingOnly = runningNow == 0)
     }
 
     private fun scheduleWake(now: Long) {
         val waiting = tasks.values.filter { it.state == WAITING }
-        if (waiting.isEmpty()) return
-        // Retries at their time; network waits are re-checked now and then in case the
-        // "network is back" callback doesn't come.
-        val next = waiting.minOf { if (it.waitingFor == WAIT_NETWORK || it.waitingFor == WAIT_WIFI) now + 30_000 else it.retryAt }
+        if (waiting.isEmpty()) {
+            wake?.cancel(false)
+            wake = null
+            return
+        }
+        // Retries at their time. Network/Wi-Fi waits are woken by the connectivity callback
+        // (watchNetwork); this re-check is only a fallback in case it doesn't come, so it is
+        // minutes apart, not every 30 seconds all night.
+        val next = waiting.minOf { if (it.waitingFor == WAIT_NETWORK || it.waitingFor == WAIT_WIFI) now + NETWORK_RECHECK_MS else it.retryAt }
         wake?.cancel(false)
         wake = scheduler.schedule({ pump() }, (next - now).coerceAtLeast(300), TimeUnit.MILLISECONDS)
     }
 
     private fun launch(t: Task): Boolean {
         if (t.worker != null) return false // the previous run is still winding down
+        if (retiring.containsKey(t.id)) return false // a deleted predecessor still owns the folder
         t.state = RUNNING
         t.stop = false
         t.waitingFor = null
@@ -416,15 +483,34 @@ class Downloads private constructor(private val ctx: Context) {
         }
         t.transfer = null
         var finished: Boolean? = null
+        var deleted = false
+        var replacement: Task? = null
+        var pendingSubs: JSONArray? = null
+        var pendingDone: List<(Boolean) -> Unit> = emptyList()
         synchronized(lock) {
             t.worker = null
             if (tasks[t.id] !== t) {
-                // Deleted while it was running: remove its folder. (Replaced by a new download of
-                // the same id: the folder now belongs to that one, leave it.)
-                if (tasks[t.id] == null) dir?.deleteRecursively()
-                return
-            }
-            when {
+                // Deleted while it was running. This worker was the folder's only writer
+                // until now (a re-download of the same id queued behind it — see [retiring]
+                // — and its subtitles waited), so wipe the folder here, under the lock,
+                // before that replacement may launch or save anything into it.
+                deleted = true
+                val wasRetiring = retiring[t.id] === t
+                if (wasRetiring) retiring.remove(t.id)
+                if (wasRetiring || tasks[t.id] == null) {
+                    dir?.deleteRecursively()
+                    subsCounts.remove(t.id)
+                }
+                replacement = tasks[t.id]
+                replacement?.let { r ->
+                    pendingSubs = r.pendingSubs
+                    r.pendingSubs = null
+                    if (r.pendingSubDone.isNotEmpty()) {
+                        pendingDone = ArrayList(r.pendingSubDone)
+                        r.pendingSubDone.clear()
+                    }
+                }
+            } else when {
                 // Paused (or resumed and queued again) meanwhile: leave it as the user set it.
                 result != HttpTransfer.Result.Done && t.state != RUNNING -> {}
                 result == HttpTransfer.Result.Done -> {
@@ -486,7 +572,26 @@ class Downloads private constructor(private val ctx: Context) {
                     }
                 }
             }
-            persist(t)
+            if (!deleted) persist(t)
+        }
+        if (deleted) {
+            // The replacement's subtitles waited for the folder to be wiped; save them now.
+            val r = replacement
+            if (r != null && (pendingSubs != null || pendingDone.isNotEmpty())) {
+                if (dir == null) {
+                    pendingDone.forEach { it(false) }
+                } else {
+                    dir.mkdirs()
+                    val subs = pendingSubs
+                    val done = pendingDone
+                    background {
+                        if (subs != null) saveSubtitles(t.id, dir, subs, prefs.getString("ua:${t.id}", null) ?: r.ua, r)
+                        done.forEach { it(true) }
+                    }
+                }
+            }
+            pump() // a queued replacement (or the next download) can start now
+            return
         }
         finished?.let { ok -> DownloadService.notifyFinished(ctx, t.id, t.title, ok, placeholder = t.code == CODE_PLACEHOLDER) }
         pump()
@@ -534,7 +639,15 @@ class Downloads private constructor(private val ctx: Context) {
     private fun watchNetwork() {
         try {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-            val later = { scheduler.schedule({ pump() }, 1500, TimeUnit.MILLISECONDS); Unit }
+            // Debounced: a flapping network fires these in bursts, and each pump used to be
+            // scheduled (and wake the CPU) separately.
+            val later = {
+                synchronized(lock) {
+                    netPump?.cancel(false)
+                    netPump = scheduler.schedule({ pump() }, 1500, TimeUnit.MILLISECONDS)
+                }
+                Unit
+            }
             cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
                 override fun onAvailable(network: Network) = later()
                 override fun onLost(network: Network) = later()
@@ -697,10 +810,26 @@ class Downloads private constructor(private val ctx: Context) {
         val dir = dirFor(id) ?: return false
         if (!dir.exists()) return false
         val subs = try { JSONArray(json) } catch (_: Exception) { return false }
+        val owner = synchronized(lock) { tasks[id] } ?: return false
         val ua = prefs.getString("ua:$id", null) ?: userAgent
-        background { saveSubtitles(id, dir, subs, ua) }
+        // Queued behind a deleted predecessor's worker if there is one (its exit saves them).
+        if (!queuePendingSubs(owner, subs)) background { saveSubtitles(id, dir, subs, ua, owner) }
         return true
     }
+
+    /**
+     * Holds [subs] on [t] until a deleted predecessor's worker has left the folder (see
+     * [retiring]); true when held. False when the gate is already clear — the caller saves
+     * them itself. [done], when given, is told whether the held save ran.
+     */
+    private fun queuePendingSubs(t: Task, subs: JSONArray, done: ((Boolean) -> Unit)? = null): Boolean =
+        synchronized(lock) {
+            if (!retiring.containsKey(t.id) || tasks[t.id] !== t) return false
+            val pending = t.pendingSubs ?: JSONArray().also { t.pendingSubs = it }
+            for (i in 0 until subs.length()) pending.put(subs.get(i))
+            if (done != null) t.pendingSubDone.add(done)
+            true
+        }
 
     /** Runs subtitle saving off the caller's thread; DownloadService stays up until it's done. */
     private fun background(work: () -> Unit) {
@@ -732,14 +861,18 @@ class Downloads private constructor(private val ctx: Context) {
     /** The player's "save" button on a subtitle: adds it to the download; done(true) once it's there. */
     fun saveSubtitle(id: String, url: String, lang: String?, label: String?, done: (Boolean) -> Unit) {
         val dir = dirFor(id)?.takeIf { it.exists() } ?: return done(false)
+        val owner = synchronized(lock) { tasks[id] } ?: return done(false)
         val ua = prefs.getString("ua:$id", null) ?: userAgent
         val one = JSONArray().put(JSONObject().put("url", url).apply {
             if (lang != null) put("lang", lang)
             if (label != null) put("label", label)
         })
-        background {
-            saveSubtitles(id, dir, one, ua)
-            done(savedSubtitles(id).any { it.src == url })
+        val held = queuePendingSubs(owner, one) { ran -> done(ran && savedSubtitles(id).any { it.src == url }) }
+        if (!held) {
+            background {
+                saveSubtitles(id, dir, one, ua, owner)
+                done(savedSubtitles(id).any { it.src == url })
+            }
         }
     }
 
@@ -749,17 +882,22 @@ class Downloads private constructor(private val ctx: Context) {
     private fun subsCount(id: String): Int = subsCounts.getOrPut(id) { dirFor(id)?.let { readSubs(it).length() } ?: 0 }
 
     /** Downloads + normalises each subtitle into <dir>/subs and appends it to subs.json.
-     *  One writer at a time (the search results and the player's save button can overlap). */
-    private fun saveSubtitles(id: String, dir: File, subs: JSONArray, ua: String) {
-        synchronized(subsLock) { saveSubtitlesLocked(dir, subs, ua) }
+     *  One writer at a time (the search results and the player's save button can overlap).
+     *  [owner] is the download these belong to: if it was deleted (and maybe replaced by a
+     *  new download of the same id) meanwhile, nothing is written into the folder any more. */
+    private fun saveSubtitles(id: String, dir: File, subs: JSONArray, ua: String, owner: Task) {
+        synchronized(subsLock) { saveSubtitlesLocked(id, dir, subs, ua, owner) }
         subsCounts.remove(id)
     }
 
-    private fun saveSubtitlesLocked(dir: File, subs: JSONArray, ua: String) {
+    private fun saveSubtitlesLocked(id: String, dir: File, subs: JSONArray, ua: String, owner: Task) {
+        // Before SubtitleStore creates the folder again: a deleted download stays deleted.
+        if (synchronized(lock) { tasks[id] !== owner }) return
         val store = SubtitleStore(File(dir, "subs"))
         val list = readSubs(dir)
         val have = (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("url") }.toMutableSet()
         for (i in 0 until subs.length()) {
+            if (synchronized(lock) { tasks[id] !== owner }) return // deleted/replaced meanwhile
             val s = subs.optJSONObject(i) ?: continue
             val url = s.optString("url").takeIf { it.isNotBlank() } ?: continue
             if (!have.add(url)) continue
@@ -768,6 +906,7 @@ class Downloads private constructor(private val ctx: Context) {
             val local = store.fetch("sub${System.currentTimeMillis().toString(36)}${list.length()}", url, lang, label, ua) ?: continue
             list.put(JSONObject().put("file", local.file.absolutePath).put("url", url).put("lang", lang).put("label", label))
             if (!dir.exists()) return // deleted meanwhile
+            if (synchronized(lock) { tasks[id] !== owner }) return
             File(dir, "subs.json").writeText(list.toString())
         }
     }
@@ -846,6 +985,8 @@ class Downloads private constructor(private val ctx: Context) {
         private const val MAX_PARALLEL = 2
         private const val MAX_ATTEMPTS = 12
         private const val WAKE_LOCK_MS = 60 * 60_000L
+        /** Fallback re-check for network/Wi-Fi waits (the connectivity callback is primary). */
+        private const val NETWORK_RECHECK_MS = 5 * 60_000L
         private val BACKOFF_MS = longArrayOf(3_000, 10_000, 30_000, 60_000, 120_000, 300_000)
 
         /** Subtitle saves still running (DownloadService waits for them). */

@@ -1,5 +1,5 @@
 import { isPhoneLayout } from "@/lib/platform";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import { BackToTop } from "@/components/back-to-top";
 import { HeroCarousel, type Slide } from "@/components/hero-carousel";
 import { CollectionsRow } from "@/components/collections-row";
@@ -100,23 +100,42 @@ export function Home({ active = true }: { active?: boolean }) {
   const [addonsTick, setAddonsTick] = useState(0);
   const { isConnected: traktConnected } = useTrakt();
   const { isConnected: simklConnected } = useSimkl();
-  const rowsRef = useRef<HomeRow[]>([]);
+  // Every row collection that can page, with its setter. loadMore used to search
+  // only `rows`, so rows living in their own state (Arabic, anime, Trakt, Simkl)
+  // never loaded a second page: their fetcher was never called.
+  const rowCollectionsRef = useRef<
+    Array<[HomeRow[], Dispatch<SetStateAction<HomeRow[]>>]>
+  >([]);
   const loadingRef = useRef<Set<string>>(new Set());
   useEffect(() => {
-    rowsRef.current = rows;
-  }, [rows]);
+    rowCollectionsRef.current = [
+      [rows, setRows],
+      [arabicRows, setArabicRows],
+      [animeRows, setAnimeRows],
+      [traktRows, setTraktRows],
+      [simklRows, setSimklRows],
+    ];
+  }, [rows, arabicRows, animeRows, traktRows, simklRows]);
 
   const loadMore = useCallback((rowKey: string) => {
     if (loadingRef.current.has(rowKey)) return;
-    const row = rowsRef.current.find((r) => r.key === rowKey);
-    if (!row || !row.fetcher || !row.hasMore || row.metas.length === 0) return;
+    let row: HomeRow | undefined;
+    let setCollection: Dispatch<SetStateAction<HomeRow[]>> | undefined;
+    for (const [collection, setter] of rowCollectionsRef.current) {
+      row = collection.find((r) => r.key === rowKey);
+      if (row) {
+        setCollection = setter;
+        break;
+      }
+    }
+    if (!row || !setCollection || !row.fetcher || !row.hasMore || row.metas.length === 0) return;
     if (row.metas.length >= MAX_PER_ROW) return;
     loadingRef.current.add(rowKey);
     const next = row.page + 1;
     row
       .fetcher(next)
       .then((more) => {
-        setRows((rs) =>
+        setCollection((rs) =>
           rs.map((r) => {
             if (r.key !== rowKey) return r;
             const ids = new Set(r.metas.map((m) => m.id));

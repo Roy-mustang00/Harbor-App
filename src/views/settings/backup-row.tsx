@@ -53,11 +53,12 @@ export function BackupRow() {
       .then(() => {
         window.setTimeout(() => window.location.reload(), 280);
       })
-      .catch(() => {
-        // The window used to stay on "Restoring..." for good.
+      .catch((e: unknown) => {
+        // The window used to stay on "Restoring..." for good. A failed restore
+        // kept the current setup (applyBackup rolls back); say why it failed.
         setApplying(false);
         setPending(null);
-        setError("Could not restore that backup.");
+        setError(e instanceof Error && e.message ? e.message : "Could not restore that backup.");
       });
   };
 

@@ -342,6 +342,7 @@ function StremioDeeplinkRow() {
 }
 
 const CHANGELOG: { version: string; note: string }[] = [
+  { version: "1.3.1", note: "Stability: corrupt settings no longer wipe everything or loop-crash, backup restore validates and rolls back on failure, background errors show as a small notice instead of covering the screen, the player no longer restarts itself after a network drop if you paused, huge addon images cannot crash the app, Arabic rows load their second page, and downloads handle delete-and-redownload and Wi-Fi waiting safely." },
   { version: "1.3.0", note: "Data protection: Nuvio sync can no longer delete addons whose host is temporarily down, sync state is bound to your account, backups no longer carry Nuvio tokens, and rate limits are respected instead of retried." },
   { version: "1.2.7", note: "Top 10 numbers show more of each digit, brighter and bolder." },
   { version: "1.2.6", note: "Top 10 numbers rebuilt: drawn behind the posters, and 10 reads correctly." },

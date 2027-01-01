@@ -1300,6 +1300,24 @@ const settings: Record<string, string> = {
   "This is not a Marsa backup file.": "هذا ليس ملف نسخة احتياطية من Marsa.",
   "This backup has no data in it.": "هذه النسخة الاحتياطية لا تحتوي على بيانات.",
   "This backup contained nothing restorable.": "لا يوجد في هذه النسخة الاحتياطية ما يمكن استرجاعه.",
+  "This backup file is damaged (bad version).": "ملف النسخة الاحتياطية هذا تالف (إصدار غير صالح).",
+  "This backup was made by a newer Marsa. Update Marsa first, then restore it.":
+    "صُنعت هذه النسخة الاحتياطية بواسطة إصدار أحدث من Marsa. حدّث Marsa أولًا ثم استرجعها.",
+  "This backup file is damaged (bad secrets flag).": "ملف النسخة الاحتياطية هذا تالف (علامة مفاتيح غير صالحة).",
+  "This backup file is damaged (an entry is not text). Nothing was restored.":
+    "ملف النسخة الاحتياطية هذا تالف (أحد المدخلات ليس نصًا). لم يُسترجع أي شيء.",
+  "This backup is too large to restore.": "هذه النسخة الاحتياطية كبيرة جدًا بحيث لا يمكن استرجاعها.",
+  "This backup file is damaged (bad entry name).": "ملف النسخة الاحتياطية هذا تالف (اسم مدخل غير صالح).",
+  "This backup's settings are damaged. Nothing was restored.":
+    "إعدادات هذه النسخة الاحتياطية تالفة. لم يُسترجع أي شيء.",
+  "This backup's background image is damaged. Nothing was restored.":
+    "صورة خلفية هذه النسخة الاحتياطية تالفة. لم يُسترجع أي شيء.",
+  "This device's settings could not be read, so its API keys could not be kept. Nothing was restored.":
+    "تعذّرت قراءة إعدادات هذا الجهاز، فتعذّر الاحتفاظ بمفاتيح API الخاصة به. لم يُسترجع أي شيء.",
+  "Could not restore the background image. Nothing was restored.":
+    "تعذّر استرجاع صورة الخلفية. لم يُسترجع أي شيء.",
+  "Could not restore that backup. Your current setup was kept.":
+    "تعذّر استرجاع هذه النسخة الاحتياطية. بقي إعدادك الحالي كما هو.",
   "Include API keys and Trakt / Simkl sign-ins": "تضمين مفاتيح API وتسجيلات دخول Trakt و Simkl",
   "The file will hold your keys as plain text. Keep it private, like a password.": "سيحتوي الملف على مفاتيحك كنص واضح. احتفظ به لنفسك كما تحتفظ بكلمة المرور.",
   "Left out: API and debrid keys, webhook links, Trakt and Simkl sign-ins. A restore keeps the ones on the device. Addon links and playlists are always saved.": "لا يُحفظ في الملف: مفاتيح API و debrid وروابط الـ webhook وتسجيلات دخول Trakt و Simkl. وعند الاسترجاع تبقى الموجودة على الجهاز كما هي. روابط الإضافات وقوائم التشغيل تُحفظ دائمًا.",

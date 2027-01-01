@@ -265,37 +265,50 @@ class NativeImages(private val store: ImageStore, private val screenShortSidePx:
     private fun decode(url: String, w: Int, h: Int, alpha: Boolean, crop: Boolean = false): Bitmap? {
         val target = if (crop) ImageStore.heroSized(url) else ImageStore.phoneSized(url, screenShortSidePx)
         val headers = mapOf("User-Agent" to userAgent, "Accept" to "image/webp,image/png,image/jpeg,image/*;q=0.8")
+        // Every source is read with a cap: ImageStore only keeps pictures up to
+        // MAX_ENTRY_BYTES, but its download stream used to hand an unbounded (or endless)
+        // response straight to readBytes() here, and a data: address or a stale cache file
+        // was no more bounded — one hostile or broken picture could OOM the app, with up to
+        // five of these running at once.
         val bytes = try {
             if (url.startsWith("data:")) {
                 // A picture the page drew itself (a service logo): carried in the address.
-                android.util.Base64.decode(url.substringAfter(','), android.util.Base64.DEFAULT)
+                // Refuse an oversized payload before decoding allocates for it.
+                val payload = url.substringAfter(',')
+                if (payload.length.toLong() > (MAX_IMAGE_BYTES / 3 + 1) * 4) return null
+                android.util.Base64.decode(payload, android.util.Base64.DEFAULT)
+                    .takeIf { it.size.toLong() <= MAX_IMAGE_BYTES }
             } else if (url.startsWith(APP_ORIGIN)) {
                 val path = url.removePrefix(APP_ORIGIN).substringBefore('?').substringBefore('#')
                 if (path.isEmpty() || path.contains("..")) return null
-                (appAssets ?: return null).open("www/$path").use { it.readBytes() }
+                (appAssets ?: return null).open("www/$path").use { readCapped(it) }
             } else {
                 val hit = store.cached(target)
                 if (hit != null) {
                     if (hit.stale) store.recheck(target, hit.meta, headers)
-                    hit.file.readBytes()
+                    if (hit.file.length() > MAX_IMAGE_BYTES) null else hit.file.inputStream().use { readCapped(it) }
                 } else {
-                    store.download(target, headers).use { it.readBytes() }
+                    // Closing early on an oversized body also drops the half-saved cache copy
+                    // and disconnects (ImageStore.NetworkStream), instead of draining it.
+                    store.download(target, headers).use { readCapped(it) }
                 }
             }
+        } catch (_: OutOfMemoryError) {
+            memory.evictAll()
+            return null
         } catch (e: Exception) {
             // A host that doesn't answer (or can't be found) isn't waited for again this session.
             if (e is java.net.SocketTimeoutException || e is java.net.UnknownHostException || e is java.net.ConnectException) {
                 host(url)?.let { deadHosts[it] = System.currentTimeMillis() }
             }
             return null
-        }
+        } ?: return null
         return try {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
             if (crop) cropped(bytes, bounds.outWidth, bounds.outHeight, w, h)?.let { return it }
-            var sample = 1
-            while (bounds.outWidth / (sample * 2) >= w && bounds.outHeight / (sample * 2) >= h) sample *= 2
+            val sample = sampleFor(bounds.outWidth, bounds.outHeight, w, h)
             // Full colour: 16-bit (RGB_565) halved the memory but banded and softened the
             // pictures, most visibly the full-width hero.
             val opts = BitmapFactory.Options().apply {
@@ -322,8 +335,7 @@ class NativeImages(private val store: ImageStore, private val screenShortSidePx:
         val rh = minOf(oh, Math.ceil(h / scale.toDouble()).toInt()).coerceAtLeast(1)
         val left = (ow - rw) / 2
         val top = (oh - rh) / 2
-        var sample = 1
-        while (rw / (sample * 2) >= w && rh / (sample * 2) >= h) sample *= 2
+        val sample = sampleFor(rw, rh, w, h)
         return try {
             @Suppress("DEPRECATION")
             val dec = BitmapRegionDecoder.newInstance(bytes, 0, bytes.size, false) ?: return null
@@ -346,10 +358,50 @@ class NativeImages(private val store: ImageStore, private val screenShortSidePx:
         }
     }
 
+    /** Reads [input] whole, or returns null the moment it passes [MAX_IMAGE_BYTES]. */
+    private fun readCapped(input: java.io.InputStream): ByteArray? {
+        val chunks = ArrayList<ByteArray>()
+        var total = 0
+        val buf = ByteArray(64 * 1024)
+        while (true) {
+            val n = input.read(buf)
+            if (n < 0) break
+            total += n
+            if (total.toLong() > MAX_IMAGE_BYTES) return null
+            chunks.add(buf.copyOf(n))
+        }
+        val out = ByteArray(total)
+        var off = 0
+        for (c in chunks) {
+            c.copyInto(out, off)
+            off += c.size
+        }
+        return out
+    }
+
+    /**
+     * How much to shrink a [ow] x [oh] picture for a [w] x [h] slot: halved while it stays at
+     * least as sharp as the slot, then halved further if the result would still be enormous —
+     * a small file can claim huge dimensions (a decompression bomb), and an extreme panorama
+     * otherwise stays at full width because its short side stops the first rule.
+     */
+    private fun sampleFor(ow: Int, oh: Int, w: Int, h: Int): Int {
+        var sample = 1
+        while (sample < (1 shl 30) && ow / (sample * 2) >= w && oh / (sample * 2) >= h) sample *= 2
+        while (sample < (1 shl 30) && (ow / sample).toLong() * (oh / sample).toLong() > MAX_DECODED_PIXELS) sample *= 2
+        return sample
+    }
+
     private fun memKey(url: String, w: Int, h: Int, crop: Boolean = false) = "$url@${w / 64}x${h / 64}${if (crop) "c" else ""}"
 
     companion object {
         private const val APP_ORIGIN = "https://${WebAssets.HOST}/"
+
+        /** Largest picture read into memory: the same limit ImageStore keeps in its cache. */
+        private val MAX_IMAGE_BYTES = ImageStore.MAX_ENTRY_BYTES
+
+        /** Largest bitmap decoded (~32 MB as ARGB_8888): well above a phone hero, far below a bomb. */
+        private const val MAX_DECODED_PIXELS = 8_000_000L
 
         private fun cacheBytes(): Int {
             val max = Runtime.getRuntime().maxMemory()

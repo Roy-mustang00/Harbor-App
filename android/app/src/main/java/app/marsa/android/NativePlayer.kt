@@ -111,6 +111,10 @@ class NativePlayer(
     private var reconnecting = false
     private var reconnectSince = 0L
     private var reconnectAttempts = 0
+    /** Playback was paused (by the viewer, the sleep timer, or leaving the app without
+     *  picture-in-picture) when the stream dropped or while it reconnects: preparing again
+     *  must not start it by itself. Cleared when play is pressed. */
+    private var reconnectHeld = false
     private var netCallback: ConnectivityManager.NetworkCallback? = null
     private val reconnect = Runnable { tryReconnect() }
     private var session: MediaSession? = null
@@ -415,7 +419,15 @@ class NativePlayer(
 
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 // Play was pressed: whatever the sleep timer held back is the viewer's to start.
-                if (playWhenReady) sleepHeld = false
+                if (playWhenReady) {
+                    sleepHeld = false
+                    reconnectHeld = false
+                } else if (reconnecting) {
+                    // Paused while reconnecting (the viewer, the sleep timer, or the app going
+                    // to the background without picture-in-picture — onHostPause/onHostStop):
+                    // the reconnect must not undo that pause when the network comes back.
+                    reconnectHeld = true
+                }
                 updateKeepScreenOn()
             }
 
@@ -509,6 +521,9 @@ class NativePlayer(
             reconnecting = true
             reconnectSince = now
             reconnectAttempts = 0
+            // Already paused when it dropped (or backgrounded without picture-in-picture):
+            // reconnecting prepares the stream, it does not press play.
+            reconnectHeld = !p.playWhenReady
         }
         if (now - reconnectSince > RECONNECT_BUDGET_MS) return false
         reconnectAttempts++
@@ -528,18 +543,25 @@ class NativePlayer(
             else handler.postDelayed(reconnect, 3000)
             return
         }
-        // After an error the player keeps its position: prepare() retries from there.
+        // After an error the player keeps its position: prepare() retries from there. Only
+        // resume if it was playing when it dropped and nobody paused it since (in
+        // picture-in-picture it was never paused, so it carries on there; backgrounded
+        // without it, onHostPause/onHostStop paused it and it stays paused).
         p.prepare()
-        if (!sleepHeld) p.playWhenReady = true
+        if (!sleepHeld && !reconnectHeld && p.playWhenReady) p.playWhenReady = true
     }
 
     private fun onRecovered() {
         if (!reconnecting) return
+        val held = reconnectHeld || sleepHeld
         reconnecting = false
+        reconnectHeld = false
         reconnectAttempts = 0
         handler.removeCallbacks(reconnect)
         unwatchNetwork()
-        flash(R.drawable.ic_play, Strings.backOnline, holdMs = 900)
+        // Recovered into a pause: no "back online" flash suggesting it is playing again.
+        if (!held) flash(R.drawable.ic_play, Strings.backOnline, holdMs = 900)
+        updateKeepScreenOn()
     }
 
     /** Native gave up: tell the page (fatal) and show the user how to carry on, right here —
@@ -547,6 +569,7 @@ class NativePlayer(
     private fun giveUp(error: PlaybackException?) {
         val network = reconnecting || error == null || isNetworkError(error)
         reconnecting = false
+        reconnectHeld = false
         handler.removeCallbacks(reconnect)
         unwatchNetwork()
         updateKeepScreenOn()
@@ -599,7 +622,9 @@ class NativePlayer(
      *  the phone sleeps as usual. */
     private fun updateKeepScreenOn() {
         val p = player
-        view?.keepScreenOn = reconnecting ||
+        // Reconnecting only holds the screen on if it will actually resume playing: paused
+        // (or backgrounded without picture-in-picture) the phone may sleep as usual.
+        view?.keepScreenOn = (reconnecting && p?.playWhenReady == true && !reconnectHeld && !sleepHeld) ||
             (p != null && p.playWhenReady && (p.playbackState == Player.STATE_READY || p.playbackState == Player.STATE_BUFFERING))
     }
 
@@ -2599,6 +2624,7 @@ class NativePlayer(
         handler.removeCallbacks(ticker)
         handler.removeCallbacks(reconnect)
         reconnecting = false
+        reconnectHeld = false
         unwatchNetwork()
         session?.release()
         session = null

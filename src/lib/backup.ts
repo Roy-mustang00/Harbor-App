@@ -103,6 +103,9 @@ function settingsKeepingSecrets(restored: string, current: string | null): strin
 function isPortable(key: string): boolean {
   if (!key.startsWith("harbor.")) return false;
   if (key === "harbor.auth" || key.startsWith("harbor.auth.")) return false;
+  // The stashed copy of a corrupt settings value: it can hold keys/tokens, and a
+  // restore must neither export it nor delete the device's only recovery copy.
+  if (key === "harbor.settings.corrupt-backup") return false;
   // Nuvio sessions (access + refresh tokens) never leave the device in a
   // backup, with or without secrets: the file is plain text.
   if (key.startsWith("harbor.nuvio.")) return false;
@@ -146,6 +149,65 @@ export async function downloadBackup(includeSecrets = false): Promise<boolean> {
 
 export type ParsedBackup = { ok: true; backup: Backup } | { ok: false; error: string };
 
+/** Sanity caps: a real backup is localStorage's contents, not an archive. */
+const MAX_BACKUP_CHARS = 32_000_000;
+const MAX_BG_IMAGE_CHARS = 15_000_000;
+
+/**
+ * Everything that must hold before a restore touches storage. Returns an error
+ * message, or null when the backup is safe to apply. A restore replaces the
+ * whole setup, so anything malformed rejects the file outright instead of
+ * being silently dropped halfway through: a partial restore is data loss.
+ * The one exception is keys that never travel (sign-ins, Nuvio sessions):
+ * those are ignored, as they were never part of a backup to begin with.
+ */
+function validateBackup(b: Partial<Backup>): string | null {
+  if (b.format !== FORMAT) return "This is not a Marsa backup file.";
+  if (b.version !== undefined) {
+    if (typeof b.version !== "number" || !Number.isInteger(b.version) || b.version < 1) {
+      return "This backup file is damaged (bad version).";
+    }
+    if (b.version > VERSION) {
+      return "This backup was made by a newer Marsa. Update Marsa first, then restore it.";
+    }
+  }
+  // A non-boolean here would flip whether this device's keys survive the restore.
+  if (b.secrets !== undefined && typeof b.secrets !== "boolean") {
+    return "This backup file is damaged (bad secrets flag).";
+  }
+  if (!b.data || typeof b.data !== "object" || Array.isArray(b.data)) {
+    return "This backup has no data in it.";
+  }
+  let total = 0;
+  let restorable = 0;
+  for (const [k, v] of Object.entries(b.data)) {
+    if (typeof v !== "string") {
+      return "This backup file is damaged (an entry is not text). Nothing was restored.";
+    }
+    total += k.length + v.length;
+    if (total > MAX_BACKUP_CHARS) return "This backup is too large to restore.";
+    if (!isPortable(k)) continue;
+    if (k.length > 256) return "This backup file is damaged (bad entry name).";
+    restorable++;
+    // The settings entry must at least be a settings object; per-key repair
+    // happens on load, but restoring unparseable settings would wipe them.
+    if (k === SETTINGS_KEY && !parseObject(v)) {
+      return "This backup's settings are damaged. Nothing was restored.";
+    }
+  }
+  if (restorable === 0) return "This backup contained nothing restorable.";
+  if (b.bgImage !== undefined && b.bgImage !== null) {
+    if (
+      typeof b.bgImage !== "string" ||
+      !b.bgImage.startsWith("data:image/") ||
+      b.bgImage.length > MAX_BG_IMAGE_CHARS
+    ) {
+      return "This backup's background image is damaged. Nothing was restored.";
+    }
+  }
+  return null;
+}
+
 export function parseBackup(text: string): ParsedBackup {
   let json: unknown;
   try {
@@ -153,22 +215,15 @@ export function parseBackup(text: string): ParsedBackup {
   } catch {
     return { ok: false, error: "That file is not valid JSON." };
   }
-  if (!json || typeof json !== "object") {
+  if (!json || typeof json !== "object" || Array.isArray(json)) {
     return { ok: false, error: "Unrecognized file." };
   }
   const b = json as Partial<Backup>;
-  if (b.format !== FORMAT) {
-    return { ok: false, error: "This is not a Marsa backup file." };
-  }
-  if (!b.data || typeof b.data !== "object") {
-    return { ok: false, error: "This backup has no data in it." };
-  }
+  const invalid = validateBackup(b);
+  if (invalid) return { ok: false, error: invalid };
   const data: Record<string, string> = {};
-  for (const [k, v] of Object.entries(b.data)) {
-    if (typeof v === "string" && isPortable(k)) data[k] = v;
-  }
-  if (Object.keys(data).length === 0) {
-    return { ok: false, error: "This backup contained nothing restorable." };
+  for (const [k, v] of Object.entries(b.data as Record<string, string>)) {
+    if (isPortable(k)) data[k] = v;
   }
   return {
     ok: true,
@@ -179,7 +234,7 @@ export function parseBackup(text: string): ParsedBackup {
       exportedAt: typeof b.exportedAt === "string" ? b.exportedAt : "",
       ...(b.secrets === false ? { secrets: false } : {}),
       data,
-      ...(typeof b.bgImage === "string" || b.bgImage === null ? { bgImage: b.bgImage } : {}),
+      ...(b.bgImage !== undefined ? { bgImage: b.bgImage } : {}),
     },
   };
 }
@@ -189,32 +244,100 @@ export function backupKeyCount(backup: Backup): number {
 }
 
 export async function applyBackup(backup: Backup): Promise<void> {
+  // Validate the whole backup again here, not only in parseBackup: nothing is
+  // deleted or overwritten until every entry is known-good.
+  const invalid = validateBackup(backup);
+  if (invalid) throw new Error(invalid);
+
   // A backup saved without keys and sign-ins leaves this device's in place (like the Stremio
   // sign-in): restoring it must not sign you out of Trakt or empty your API keys.
   const keepSecrets = backup.secrets === false;
   const currentSettings = keepSecrets ? localStorage.getItem(SETTINGS_KEY) : null;
-  const stale: string[] = [];
+  if (
+    keepSecrets &&
+    backup.data[SETTINGS_KEY] !== undefined &&
+    currentSettings !== null &&
+    !parseObject(currentSettings)
+  ) {
+    // This device's keys live inside its (unreadable) settings; restoring over
+    // them would empty every key. Refuse before touching anything.
+    throw new Error(
+      "This device's settings could not be read, so its API keys could not be kept. Nothing was restored.",
+    );
+  }
+
+  // The exact entries to write, computed up front.
+  const entries: Array<[string, string]> = [];
+  for (const [k, v] of Object.entries(backup.data)) {
+    if (!isPortable(k)) continue;
+    if (keepSecrets && SECRET_KEYS.has(k)) continue;
+    entries.push([
+      k,
+      keepSecrets && k === SETTINGS_KEY ? settingsKeepingSecrets(v, currentSettings) : v,
+    ]);
+  }
+
+  // Snapshot everything the restore would replace, so any failure partway
+  // (quota, a rejected write) rolls back instead of leaving a half-restored
+  // setup with the originals already deleted.
+  const snapshot = new Map<string, string>();
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
     if (!key || !isPortable(key)) continue;
     if (keepSecrets && SECRET_KEYS.has(key)) continue;
-    stale.push(key);
+    const value = localStorage.getItem(key);
+    if (value != null) snapshot.set(key, value);
   }
-  for (const key of stale) localStorage.removeItem(key);
-  for (const [k, v] of Object.entries(backup.data)) {
-    if (!isPortable(k)) continue;
-    if (keepSecrets && SECRET_KEYS.has(k)) continue;
-    try {
-      localStorage.setItem(k, keepSecrets && k === SETTINGS_KEY ? settingsKeepingSecrets(v, currentSettings) : v);
-    } catch {
-      /* keep restoring the rest even if one entry is rejected */
+  const previousBgImage = backup.bgImage !== undefined ? await loadBgImage() : undefined;
+
+  const rollback = async () => {
+    const current: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key || !isPortable(key)) continue;
+      if (keepSecrets && SECRET_KEYS.has(key)) continue;
+      current.push(key);
     }
-  }
-  if (backup.bgImage !== undefined) {
-    try {
-      await saveBgImage(backup.bgImage);
-    } catch {
-      /* background restore is best-effort */
+    for (const key of current) {
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* keep rolling back the rest */
+      }
     }
+    for (const [k, v] of snapshot) {
+      try {
+        localStorage.setItem(k, v);
+      } catch {
+        /* keep rolling back the rest */
+      }
+    }
+    if (previousBgImage !== undefined) {
+      try {
+        await saveBgImage(previousBgImage);
+      } catch {
+        /* background rollback is best-effort */
+      }
+    }
+  };
+
+  try {
+    // Background first: if it cannot be saved, abort before localStorage is
+    // touched at all (rollback then only has to put the old image back).
+    if (backup.bgImage !== undefined && !(await saveBgImage(backup.bgImage))) {
+      throw new Error("Could not restore the background image. Nothing was restored.");
+    }
+    for (const key of snapshot.keys()) localStorage.removeItem(key);
+    for (const [k, v] of entries) {
+      localStorage.setItem(k, v);
+      if (localStorage.getItem(k) !== v) {
+        throw new Error(`Restoring ${k} did not stick.`);
+      }
+    }
+  } catch (e) {
+    await rollback();
+    throw e instanceof Error
+      ? e
+      : new Error("Could not restore that backup. Your current setup was kept.");
   }
 }

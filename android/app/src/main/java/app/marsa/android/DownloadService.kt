@@ -27,11 +27,21 @@ import java.util.Locale
  *
  * Shows one quiet notification with the overall progress and stops itself once idle; a
  * separate notification says when a download finished or failed.
+ *
+ * Waiting is not downloading: a download waiting for Wi-Fi/the network (or a retry) keeps
+ * this service only for a grace period. Holding a data-sync foreground service up all night
+ * for that burns battery on wakeups and, on Android 15+, the 6-hours-a-day data-sync quota
+ * that real downloads later need — after which every restart attempt timed out again in a
+ * loop. After the grace period (or such a timeout) the service stays down until something
+ * can actually run, the user acts, or the app is opened again; the downloads themselves
+ * stay queued/waiting and carry on then (Downloads.kick, the connectivity callback).
  */
 class DownloadService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var downloads: Downloads
     private var idleSince = 0L
+    /** Since when the only work has been waiting (for Wi-Fi/the network/a retry). Main thread. */
+    private var waitingSince = 0L
     private var lastShown = ""
     private var stopping = false
     private val tick = Runnable { update() }
@@ -53,6 +63,7 @@ class DownloadService : Service() {
         stopping = false
         instance = this
         idleSince = 0L
+        waitingSince = 0L
         handler.removeCallbacks(tick)
         handler.postDelayed(tick, 1000)
         return START_STICKY
@@ -80,6 +91,23 @@ class DownloadService : Service() {
         val s = downloads.summary()
         val now = System.currentTimeMillis()
         val busy = s.active > 0 || now < keepAliveUntil || Downloads.pendingWork.get() > 0
+        // Nothing is transferring and no other background work is on: the downloads are only
+        // waiting (Wi-Fi, network, retry). That keeps the service for a grace period — long
+        // enough for Wi-Fi to come back — then it stops instead of holding a foreground
+        // service (and Android 15+'s daily data-sync quota) all night. ensureRunning won't
+        // restart it for waiting-only work; a download that can run, a user action, or
+        // opening the app will.
+        val waitingOnly = s.active > 0 && s.running == 0 && now >= keepAliveUntil && Downloads.pendingWork.get() == 0
+        if (waitingOnly) {
+            if (waitingSince == 0L) waitingSince = now
+            if (now - waitingSince >= WAITING_GRACE_MS) {
+                waitingGraceExpired = true
+                shutdown()
+                return
+            }
+        } else {
+            waitingSince = 0L
+        }
         if (!busy) {
             if (idleSince == 0L) idleSince = now
             if (now - idleSince >= 4000) {
@@ -98,7 +126,13 @@ class DownloadService : Service() {
                 // No notification permission: the service still runs, just without the card.
             }
         }
-        handler.postDelayed(tick, if (s.running > 0) 2000 else 4000)
+        // While only waiting, the card doesn't change: check once a minute, not every 4s.
+        // (Transitions poke update() through ensureRunning, so nothing waits for the tick.)
+        handler.postDelayed(tick, when {
+            s.running > 0 -> 2000L
+            waitingOnly -> WAITING_TICK_MS
+            else -> 4000L
+        })
     }
 
     private fun build(s: Downloads.Summary) = NotificationCompat.Builder(this, CHANNEL).apply {
@@ -139,8 +173,11 @@ class DownloadService : Service() {
     }
 
     /** Android 15+: a data-sync service may run 6 hours a day. Without it Android may stop the
-     *  downloads at any time, so say so instead of letting them stall unnoticed. */
+     *  downloads at any time, so say so instead of letting them stall unnoticed. The quota is
+     *  spent, so restarting now would only time out again (and re-notify) in a loop: stay
+     *  down until the app is opened again (appForegrounded, via Downloads.kick). */
     override fun onTimeout(startId: Int, fgsType: Int) {
+        timeoutSuppressed = true
         if (Downloads.get(this).hasPendingWork()) notifyPaused(this)
         shutdown()
     }
@@ -159,9 +196,40 @@ class DownloadService : Service() {
         /** Until when the web UI has background work (season queue, subtitle searches). */
         @Volatile var keepAliveUntil = 0L
 
+        /** Android ended the service at its daily data-sync limit: don't restart it (it would
+         *  only time out again) until the app is opened again. */
+        @Volatile private var timeoutSuppressed = false
+
+        /** The waiting-only grace period ran out: don't restart the service for downloads
+         *  that are only waiting. Real work, a user action, or opening the app clears it. */
+        @Volatile private var waitingGraceExpired = false
+
+        /** How long waiting-only downloads keep the service up (Wi-Fi coming back, a retry). */
+        private const val WAITING_GRACE_MS = 15 * 60_000L
+        private const val WAITING_TICK_MS = 60_000L
+
         /** The running service; only touched on the main thread. */
         private var instance: DownloadService? = null
         private val main = Handler(Looper.getMainLooper())
+
+        /** A user action (start/resume/relink): the waiting-only grace starts over. The
+         *  daily-timeout suppression is not the user's to clear from the background. */
+        fun clearWaitingGrace() {
+            main.post {
+                waitingGraceExpired = false
+                instance?.waitingSince = 0L
+            }
+        }
+
+        /** The app is in the foreground again (Downloads.kick from onResume): both restart
+         *  suppressions lift; the pump that follows restarts the service if work remains. */
+        fun appForegrounded() {
+            main.post {
+                timeoutSuppressed = false
+                waitingGraceExpired = false
+                instance?.waitingSince = 0L
+            }
+        }
 
         private fun openDownloads(ctx: Context): PendingIntent {
             val i = Intent(ctx, MainActivity::class.java)
@@ -244,11 +312,20 @@ class DownloadService : Service() {
             }
         }
 
-        /** Starts the service, or wakes it if it's already running. Any thread; the check
-         *  runs on the main thread so it can't race the service stopping itself. */
-        fun ensureRunning(ctx: Context) {
+        /**
+         * Starts the service, or wakes it if it's already running. Any thread; the check
+         * runs on the main thread so it can't race the service stopping itself.
+         * [waitingOnly]: the only work is downloads waiting for Wi-Fi/the network/a retry —
+         * that may keep a running service for its grace period, but never restarts one that
+         * stopped for waiting too long, and nothing restarts one Android timed out until
+         * the app is opened again.
+         */
+        fun ensureRunning(ctx: Context, waitingOnly: Boolean = false) {
             val app = ctx.applicationContext
             main.post {
+                if (timeoutSuppressed) return@post
+                if (waitingOnly && waitingGraceExpired) return@post
+                if (!waitingOnly) waitingGraceExpired = false
                 val s = instance
                 if (s != null && !s.stopping) {
                     s.idleSince = 0L

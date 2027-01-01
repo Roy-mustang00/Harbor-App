@@ -7,7 +7,10 @@ import { setMdblistBatchKey } from "@/lib/providers/mdblist-batch";
 import { setUiLanguage } from "@/lib/i18n";
 import { setItemWithRecovery } from "@/lib/storage-recovery";
 import { STORAGE_KEY } from "./settings/defaults";
-import { loadStoredSettings } from "./settings/load";
+import {
+  loadStoredSettingsWithStatus,
+  stashCorruptSettings,
+} from "./settings/load";
 import { readSettingsFile, writeSettingsFile } from "./settings/file-store";
 import type { Settings, StreamingService } from "./settings/types";
 
@@ -28,11 +31,22 @@ type SettingsValue = {
 const Ctx = createContext<SettingsValue | null>(null);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(() => {
-    const s = loadStoredSettings();
-    setUiLanguage(s.uiLanguage);
-    return s;
+  const [initialLoad] = useState(() => {
+    const load = loadStoredSettingsWithStatus();
+    // Repaired values are about to be re-saved sanitized; keep the untouched
+    // original recoverable first.
+    if (load.status === "repaired") stashCorruptSettings(load.raw);
+    setUiLanguage(load.settings.uiLanguage);
+    return load;
   });
+  const [settings, setSettings] = useState<Settings>(initialLoad.settings);
+  // An unreadable stored value runs on defaults for this session, but saving
+  // those defaults would destroy the original. Nothing is persisted (to
+  // localStorage or the settings file) until the user actually changes a
+  // setting, at which point the original is stashed and saving resumes.
+  const preserveOriginalRef = useRef<string | null>(
+    initialLoad.status === "unreadable" ? initialLoad.raw : null,
+  );
 
   setTmdbLanguage(settings.tmdbLanguage);
 
@@ -48,14 +62,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (localStorage.getItem(STORAGE_KEY)) return;
+    // No local value yet, or the local value is unreadable: the settings file
+    // is the recovery copy. A readable file value is adopted (and then saved
+    // sanitized by the save effect); an unreadable one is left exactly as it
+    // is — adopting it would only overwrite both copies with defaults.
+    if (localStorage.getItem(STORAGE_KEY) && !preserveOriginalRef.current) return;
     let cancelled = false;
     void readSettingsFile().then((raw) => {
-      if (cancelled || !raw || localStorage.getItem(STORAGE_KEY)) return;
-      try {
-        localStorage.setItem(STORAGE_KEY, raw);
-        setSettings(loadStoredSettings());
-      } catch {}
+      if (cancelled || !raw) return;
+      if (localStorage.getItem(STORAGE_KEY) && !preserveOriginalRef.current) return;
+      const load = loadStoredSettingsWithStatus(raw);
+      if (load.status === "unreadable" || load.status === "empty") return;
+      if (preserveOriginalRef.current) stashCorruptSettings(preserveOriginalRef.current);
+      if (load.status === "repaired") stashCorruptSettings(raw);
+      preserveOriginalRef.current = null;
+      setUiLanguage(load.settings.uiLanguage);
+      setSettings(load.settings);
     });
     return () => {
       cancelled = true;
@@ -72,6 +94,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const fileTimerRef = useRef(0);
   useEffect(() => {
+    if (preserveOriginalRef.current) return;
     try {
       const { backgroundImage: _drop, ...themeRest } = settings.theme;
       void _drop;
@@ -248,16 +271,29 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const update = useCallback((patch: Partial<Settings>) => {
-    setSettings((s) => ({ ...s, ...patch }));
+  // The user changing a setting is the point where replacing an unreadable
+  // original becomes intentional: stash it, then let saving resume.
+  const releasePreservedOriginal = useCallback(() => {
+    if (!preserveOriginalRef.current) return;
+    stashCorruptSettings(preserveOriginalRef.current);
+    preserveOriginalRef.current = null;
   }, []);
 
+  const update = useCallback(
+    (patch: Partial<Settings>) => {
+      releasePreservedOriginal();
+      setSettings((s) => ({ ...s, ...patch }));
+    },
+    [releasePreservedOriginal],
+  );
+
   const toggleStreaming = useCallback((svc: StreamingService) => {
+    releasePreservedOriginal();
     setSettings((s) => ({
       ...s,
       streaming: { ...s.streaming, [svc]: !s.streaming[svc] },
     }));
-  }, []);
+  }, [releasePreservedOriginal]);
 
   const value = useMemo(
     () => ({ settings, update, toggleStreaming }),

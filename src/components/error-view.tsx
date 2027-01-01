@@ -34,26 +34,42 @@ function isNoisyError(reason: unknown, message?: string): boolean {
 }
 
 export function ErrorView() {
+  // Only a fatal (render-crash) error takes the full screen. Background errors
+  // — an unhandled rejection from a fetch, a stray runtime error in a callback —
+  // used to cover the whole app too, even though the screen behind them was
+  // fine. Those are logged and shown as a small dismissible toast instead.
   const [error, setError] = useState<HarborError | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<number | null>(null);
+  const lastToast = useRef<{ message: string; at: number }>({ message: "", at: 0 });
+
+  const showToast = useCallback((message: string) => {
+    const now = Date.now();
+    // A background task failing in a loop must not keep re-raising the toast.
+    if (lastToast.current.message === message && now - lastToast.current.at < 10_000) return;
+    lastToast.current = { message, at: now };
+    setToast(message);
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 6000);
+  }, []);
 
   useEffect(() => {
     const onError = (e: Event) => {
       const ce = e as CustomEvent<HarborError>;
-      setError(ce.detail);
+      if (!ce.detail) return;
+      if (ce.detail.fatal) {
+        setError((prev) => prev ?? ce.detail);
+      } else {
+        console.error(`[harbor] ${ce.detail.code}: ${ce.detail.message}`, ce.detail.detail ?? "");
+        showToast(ce.detail.message);
+      }
     };
     const onWindowError = (e: ErrorEvent) => {
       if (isNoisyError(e.error, e.message)) return;
       const err = e.error as Error | undefined;
-      showHarborError({
-        code: err?.name || "RuntimeError",
-        title: "RuntimeError",
-        message: e.message || err?.message || "An unexpected runtime error occurred.",
-        detail: [
-          `${err?.name ?? "Error"}: ${err?.message ?? e.message}`,
-          err?.stack ? `\n${err.stack}` : "",
-          `\nSource: ${e.filename}:${e.lineno}:${e.colno}`,
-        ].join(""),
-      });
+      const message = e.message || err?.message || "An unexpected runtime error occurred.";
+      console.error(`[harbor] background error: ${message}`, err?.stack ?? `${e.filename}:${e.lineno}:${e.colno}`);
+      showToast(message);
     };
     const onUnhandledRejection = (e: PromiseRejectionEvent) => {
       const reason = e.reason as { name?: string; message?: string; stack?: string } | string | undefined;
@@ -61,17 +77,9 @@ export function ErrorView() {
         typeof reason === "string"
           ? reason
           : reason?.message ?? "Unhandled promise rejection.";
-      const name = typeof reason === "object" ? reason?.name ?? "Rejection" : "Rejection";
       if (isNoisyError(reason, message)) return;
-      showHarborError({
-        code: name,
-        title: "Promise rejection",
-        message,
-        detail: [
-          `${name}: ${message}`,
-          typeof reason === "object" && reason?.stack ? `\n${reason.stack}` : "",
-        ].join(""),
-      });
+      console.error(`[harbor] unhandled rejection: ${message}`, typeof reason === "object" ? reason?.stack ?? "" : "");
+      showToast(message);
     };
     window.addEventListener("harbor:error", onError);
     window.addEventListener("error", onWindowError);
@@ -80,8 +88,9 @@ export function ErrorView() {
       window.removeEventListener("harbor:error", onError);
       window.removeEventListener("error", onWindowError);
       window.removeEventListener("unhandledrejection", onUnhandledRejection);
+      if (toastTimer.current) window.clearTimeout(toastTimer.current);
     };
-  }, []);
+  }, [showToast]);
 
   useEffect(() => {
     if (!error) return;
@@ -106,7 +115,31 @@ export function ErrorView() {
     setError(null);
   }, [error]);
 
-  if (!error) return null;
+  if (!error) {
+    if (!toast) return null;
+    return (
+      <div
+        role="status"
+        className="fixed bottom-5 left-1/2 z-[190] flex w-[min(92vw,480px)] -translate-x-1/2 items-start gap-3 rounded-2xl border border-edge-soft bg-elevated/95 px-4 py-3 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md"
+        style={{ animation: "harbor-fade-in 220ms cubic-bezier(0.32, 0.72, 0.24, 1) both" }}
+      >
+        <p className="min-w-0 flex-1 break-words text-[13px] leading-relaxed text-ink-muted">
+          {toast.length > 240 ? `${toast.slice(0, 240)}…` : toast}
+        </p>
+        <button
+          type="button"
+          aria-label={t("Dismiss")}
+          onClick={() => setToast(null)}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-subtle transition-colors hover:bg-raised hover:text-ink"
+        >
+          <svg className="h-[12px] w-[12px]" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <line x1="2" y1="2" x2="10" y2="10" />
+            <line x1="10" y1="2" x2="2" y2="10" />
+          </svg>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
