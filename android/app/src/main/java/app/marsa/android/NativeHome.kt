@@ -7124,14 +7124,26 @@ class NativeHome(
                 // the poster instead so poster + strip + stroke still equals the cell.
                 var bounds = Rect()
                 var visibleStrip = 0
+                var numeralShift = 0f
                 repeat(if (fixedWidth > 0) 3 else 1) {
-                    bounds = rankNumber.setRank(
-                        txt,
-                        targetH = h * if (ten) 0.78f else 0.88f,
-                        scaleX = if (ten) 0.65f else 0.90f,
-                        strokePx = stroke.toFloat(),
-                    )
-                    visibleStrip = (bounds.width() * if (ten) 0.85f else 0.72f).toInt()
+                    val targetH = h * if (ten) 0.78f else 0.88f
+                    val scaleX = if (ten) 0.65f else 0.90f
+                    bounds = rankNumber.setRank(txt, targetH, scaleX, stroke.toFloat())
+                    if (ten) {
+                        visibleStrip = (bounds.width() * 0.85f).toInt()
+                        numeralShift = 0f
+                    } else {
+                        // Constant cell: the strip is sized from a wide digit ("8"), so every
+                        // single-digit cell is the same width and posters stay aligned. A
+                        // narrow digit ("1", "7") reveals max(ratio x ink, ink - fixed overlap)
+                        // by shifting toward the poster, not by widening its cell — a pure
+                        // ratio hid the flag of "1" behind the poster.
+                        val refW = rankNumber.setRank("8", targetH, scaleX, stroke.toFloat()).width()
+                        bounds = rankNumber.setRank(txt, targetH, scaleX, stroke.toFloat())
+                        visibleStrip = (refW * 0.72f).toInt()
+                        val needed = maxOf(bounds.width() * 0.72f, bounds.width() - dp(6).toFloat())
+                        numeralShift = visibleStrip - needed
+                    }
                     if (fixedWidth > 0) {
                         posterW = (w - visibleStrip - stroke).coerceAtLeast(dp(40))
                         h = posterW * 3 / 2
@@ -7155,6 +7167,7 @@ class NativeHome(
                 nlp.leftMargin = 0
                 nlp.bottomMargin = 0
                 rankNumber.layoutParams = nlp
+                rankNumber.translationX = numeralShift
                 rankNumber.visibility = if (txt.isEmpty()) View.GONE else View.VISIBLE
             }
             val lp = box.layoutParams as LinearLayout.LayoutParams

@@ -1,5 +1,5 @@
 import { Bookmark } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { awardSourceMeta, findTopAward, parseAwardYear } from "@/lib/anime-awards";
 import type { Meta } from "@/lib/cinemeta";
 import { useContextMenu } from "@/lib/context-menu";
@@ -10,6 +10,8 @@ import {
   hoverPreviewLeave,
 } from "@/lib/hover-preview/store";
 import { useT } from "@/lib/i18n";
+import { externalToKitsu, kitsuToImdb } from "@/lib/providers/anime-mapping";
+import { rpdbPoster } from "@/lib/providers/rpdb";
 import { useTmdbImdbId } from "@/lib/providers/tmdb";
 import { useSettings } from "@/lib/settings";
 import { useView } from "@/lib/view";
@@ -52,19 +54,50 @@ function WatchlistDot() {
   );
 }
 
+
+/** Poster for a rank card: anime ids (kitsu/mal/anilist/anidb) resolve to IMDb first so
+ *  the custom poster service applies, like the regular cards already do. */
+function useRankPoster(meta: Meta) {
+  const { settings } = useSettings();
+  const mediaType = meta.type === "series" ? "series" : "movie";
+  const chain = usePosterChain(settings.rpdbKey, meta.id, meta.poster, mediaType);
+  const [animeImdb, setAnimeImdb] = useState<string | undefined>();
+  const [animeFailed, setAnimeFailed] = useState(false);
+  useEffect(() => {
+    setAnimeImdb(undefined);
+    setAnimeFailed(false);
+    const m = meta.id.match(/^(kitsu|mal|anilist|anidb):(\d+)/);
+    if (!m || (!settings.rpdbKey && !settings.posterBaseUrl)) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const kitsuId =
+          m[1] === "kitsu"
+            ? Number(m[2])
+            : await externalToKitsu(m[1] === "mal" ? "myanimelist" : m[1], Number(m[2]));
+        const imdb = kitsuId != null ? await kitsuToImdb(kitsuId) : null;
+        if (!cancelled && imdb) setAnimeImdb(imdb);
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [meta.id, settings.rpdbKey, settings.posterBaseUrl]);
+  const animeSrc =
+    animeImdb && !animeFailed
+      ? rpdbPoster(settings.rpdbKey, animeImdb, undefined, undefined, mediaType)
+      : undefined;
+  if (animeSrc) return { src: animeSrc, onError: () => setAnimeFailed(true) };
+  return chain;
+}
+
 export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Meta; rank: number }) {
   const { openMeta } = useView();
   const { open: openContextMenu } = useContextMenu();
-  const { settings } = useSettings();
   const resolvedImdb = useTmdbImdbId(meta.id);
   const altIds = useMemo(() => [resolvedImdb], [resolvedImdb]);
   const inWatchlist = useInWatchlist(meta.id, altIds);
-  const poster = usePosterChain(
-    settings.rpdbKey,
-    meta.id,
-    meta.poster,
-    meta.type === "series" ? "series" : "movie",
-  );
+  const poster = useRankPoster(meta);
   return (
     <button
       onClick={() => openMeta(meta)}
@@ -116,16 +149,10 @@ export const TopRankCard = memo(function TopRankCard({ meta, rank }: { meta: Met
 export const AnimeRankCard = memo(function AnimeRankCard({ meta, rank }: { meta: Meta; rank: number }) {
   const { openMeta } = useView();
   const { open: openContextMenu } = useContextMenu();
-  const { settings } = useSettings();
   const resolvedImdb = useTmdbImdbId(meta.id);
   const altIds = useMemo(() => [resolvedImdb], [resolvedImdb]);
   const inWatchlist = useInWatchlist(meta.id, altIds);
-  const poster = usePosterChain(
-    settings.rpdbKey,
-    meta.id,
-    meta.poster,
-    meta.type === "series" ? "series" : "movie",
-  );
+  const poster = useRankPoster(meta);
   return (
     <button
       onClick={() => openMeta(meta)}

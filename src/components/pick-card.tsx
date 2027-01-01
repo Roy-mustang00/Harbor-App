@@ -123,9 +123,9 @@ export const PickCard = memo(function PickCard({
     const seen = new Set<string>();
     const out: string[] = [];
     for (const u of [
-      animeImdb ? rpdbPoster(settings.rpdbKey, animeImdb, meta.poster) : undefined,
+      animeImdb ? rpdbPoster(settings.rpdbKey, animeImdb, meta.poster, undefined, meta.type === "series" ? "series" : "movie") : undefined,
       animeTvdb ? rpdbPoster(settings.rpdbKey, `tvdb:${animeTvdb}`, meta.poster) : undefined,
-      rpdbPoster(settings.rpdbKey, meta.id, meta.poster, posterAltId),
+      rpdbPoster(settings.rpdbKey, meta.id, meta.poster, posterAltId, meta.type === "series" ? "series" : "movie"),
       meta.poster,
       hydratedPoster,
     ]) {

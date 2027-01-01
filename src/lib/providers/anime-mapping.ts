@@ -7,6 +7,8 @@ const ANIME_LIST_URL =
 const ARM_KITSU_KEY = "harbor.armkitsucache";
 const ANIDB_TVDB_KEY = "harbor.anidbtvdbcache";
 const ARM_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+// A miss (host down, mapping not yet known) is retried after a day, not trusted for a month.
+const ARM_NEGATIVE_TTL_MS = 24 * 60 * 60 * 1000;
 const XML_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 type ArmKitsuEntry = { mal?: number; anidb?: number; anilist?: number; t: number };
@@ -38,7 +40,8 @@ const inflightArm = new Map<number, Promise<ArmKitsuEntry | null>>();
 async function armFromKitsu(kitsuId: number): Promise<ArmKitsuEntry | null> {
   const cache = readJson<ArmKitsuCache>(ARM_KITSU_KEY, {});
   const hit = cache[kitsuId];
-  if (hit && Date.now() - hit.t < ARM_TTL_MS) return hit;
+  const hitHasData = !!hit && (hit.mal != null || hit.anidb != null || hit.anilist != null);
+  if (hit && Date.now() - hit.t < (hitHasData ? ARM_TTL_MS : ARM_NEGATIVE_TTL_MS)) return hit;
   const existing = inflightArm.get(kitsuId);
   if (existing) return existing;
   const p = (async () => {
@@ -52,8 +55,11 @@ async function armFromKitsu(kitsuId: number): Promise<ArmKitsuEntry | null> {
         anilist: j?.anilist,
         t: Date.now(),
       };
-      cache[kitsuId] = entry;
-      writeJson(ARM_KITSU_KEY, cache);
+      // Only a real mapping is cached long-term; an empty answer may be a host hiccup.
+      if (entry.mal != null || entry.anidb != null || entry.anilist != null) {
+        cache[kitsuId] = entry;
+        writeJson(ARM_KITSU_KEY, cache);
+      }
       return entry;
     } catch {
       return null;
@@ -73,7 +79,7 @@ export async function externalToKitsu(source: string, id: number): Promise<numbe
   const key = `${source}:${id}`;
   const cache = readJson<ExtKitsuCache>(EXT_KITSU_KEY, {});
   const hit = cache[key];
-  if (hit && Date.now() - hit.t < ARM_TTL_MS) return hit.kitsu;
+  if (hit && Date.now() - hit.t < (hit.kitsu != null ? ARM_TTL_MS : ARM_NEGATIVE_TTL_MS)) return hit.kitsu;
   const existing = inflightExt.get(key);
   if (existing) return existing;
   const p = (async () => {
@@ -82,8 +88,10 @@ export async function externalToKitsu(source: string, id: number): Promise<numbe
       if (!r.ok) return null;
       const j = (await r.json()) as { kitsu?: number };
       const kitsu = typeof j?.kitsu === "number" ? j.kitsu : null;
-      cache[key] = { kitsu, t: Date.now() };
-      writeJson(EXT_KITSU_KEY, cache);
+      if (kitsu != null) {
+        cache[key] = { kitsu, t: Date.now() };
+        writeJson(EXT_KITSU_KEY, cache);
+      }
       return kitsu;
     } catch {
       return null;

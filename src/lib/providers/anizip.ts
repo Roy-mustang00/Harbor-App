@@ -65,15 +65,11 @@ async function get(query: string): Promise<AniZipMapping | null> {
     const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
     try {
       const res = await fetch(`${ENDPOINT}?${query}`, { signal: ac.signal });
-      if (!res.ok) {
-        cache.set(query, null);
-        return null;
-      }
+      if (!res.ok) return null; // transient: retry next time, don't cache the failure
       const json = (await res.json()) as AniZipMapping;
       cache.set(query, json);
       return json;
     } catch {
-      cache.set(query, null);
       return null;
     } finally {
       clearTimeout(timer);

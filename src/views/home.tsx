@@ -541,14 +541,20 @@ export function Home({ active = true }: { active?: boolean }) {
     for (const s of heroSlides) seen.add(s.meta.id);
     const isClassic = settings.homeMode === "classic";
     if (isClassic) {
-      return { top10: [] as Meta[], top10Title: "", rest: rows };
+      return { top10: [] as Meta[], top10Title: "", rest: rows, top10Available: false };
     }
     const firstRow = rows[0];
     const firstRowHead = (firstRow?.metas ?? []).slice(0, FIRST_PAGE);
-    const top10 = firstRowHead.filter((m) => typeof m.id === "string" && !seen.has(m.id)).slice(0, 10);
+    // True ranking: the hero borrowing a title must not renumber the chart, so the
+    // top 10 is the first row's first ten as ranked, hero overlap or not.
+    const candidate = firstRowHead.filter((m) => typeof m.id === "string").slice(0, 10);
+    // Hidden or short of ten: no chart, and the first row stays a normal row instead
+    // of being swallowed by a chart that never renders.
+    const showTop10 = candidate.length >= 10 && !settings.homeRows.hidden.includes("top10");
+    const top10 = showTop10 ? candidate : [];
     for (const m of top10) seen.add(m.id);
     const rest: HomeRow[] = [];
-    for (const row of rows.slice(1)) {
+    for (const row of showTop10 ? rows.slice(1) : rows) {
       const head = row.metas.slice(0, FIRST_PAGE);
       const tail = row.metas.slice(FIRST_PAGE);
       const filteredHead = row.noDedup ? head : head.filter((m) => !seen.has(m.id));
@@ -556,8 +562,8 @@ export function Home({ active = true }: { active?: boolean }) {
       for (const m of filteredHead) seen.add(m.id);
       rest.push({ ...row, metas: [...filteredHead, ...tail] });
     }
-    return { top10, top10Title: firstRow?.name ?? "", rest };
-  }, [rows, heroSlides, settings.homeMode]);
+    return { top10, top10Title: firstRow?.name ?? "", rest, top10Available: candidate.length >= 10 };
+  }, [rows, heroSlides, settings.homeMode, settings.homeRows.hidden]);
 
   const top10 = displayed.top10;
   const restRows = displayed.rest;
@@ -855,7 +861,7 @@ export function Home({ active = true }: { active?: boolean }) {
               </Row>
             </div>
           )}
-          {editMode && settings.homeMode !== "classic" && top10.length >= 10 && homeRowsCustom.hidden.includes("top10") && (
+          {editMode && settings.homeMode !== "classic" && displayed.top10Available && homeRowsCustom.hidden.includes("top10") && (
             <PinnedRowControls
               label={t("Top 10 Trending This Week")}
               hidden

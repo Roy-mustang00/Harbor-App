@@ -12,7 +12,8 @@ import type { Meta } from "@/lib/cinemeta";
 import { formatAirsIn, formatRemaining } from "@/components/continue-card";
 import { useContextMenu } from "@/lib/context-menu";
 import { useOnboarding } from "@/lib/onboarding";
-import { rpdbPoster } from "@/lib/providers/rpdb";
+import { needsImdbForPoster, needsTmdbForPoster, rpdbPoster } from "@/lib/providers/rpdb";
+import { tmdbIdFromImdb, tmdbImdbId } from "@/lib/providers/tmdb";
 import { externalToKitsu, kitsuToImdb } from "@/lib/providers/anime-mapping";
 import { useSearch } from "@/lib/search-context";
 import { useSettings } from "@/lib/settings";
@@ -445,6 +446,35 @@ function resolveAnimeImdb(id: string) {
   })();
 }
 
+/** Alternate IMDb/TMDB id for the custom poster service (Better Posters needs IMDb,
+ *  PostersPlus needs both) — the web cards resolve it, the native ones didn't, so the
+ *  service silently fell back to the plain poster on the phone. Same cache/bump shape
+ *  as the anime resolution above. */
+const altIdCache = new Map<string, string | null>();
+const altIdPending = new Set<string>();
+
+function resolveAltId(id: string, type: string, rpdbKey: string, tmdbKey: string) {
+  if (!tmdbKey || altIdCache.has(id) || altIdPending.has(id)) return;
+  const wantImdb = needsImdbForPoster(rpdbKey, id);
+  const wantTmdb = !wantImdb && needsTmdbForPoster(rpdbKey, id);
+  if (!wantImdb && !wantTmdb) return;
+  altIdPending.add(id);
+  (async () => {
+    let alt: string | null = null;
+    try {
+      alt = wantImdb
+        ? await tmdbImdbId(tmdbKey, id)
+        : await tmdbIdFromImdb(tmdbKey, id, type === "series" ? "series" : "movie");
+    } catch {}
+    altIdPending.delete(id);
+    altIdCache.set(id, alt);
+    if (alt) {
+      animeImdbVersion++;
+      animeImdbListeners.forEach((fn) => fn());
+    }
+  })();
+}
+
 export function useNativeCards() {
   const { settings } = useSettings();
   const watchedVer = useWatchedMarksVersion();
@@ -468,10 +498,16 @@ export function useNativeCards() {
       if (animeImdb === undefined && (settings.rpdbKey || settings.posterBaseUrl)) {
         resolveAnimeImdb(m.id);
       }
+      const mediaType = m.type === "series" ? "series" : "movie";
+      // Resolve the alternate id for whichever id the poster service will be asked with.
+      const primaryId = animeImdb ?? m.id;
+      if (settings.rpdbKey || settings.posterBaseUrl) {
+        resolveAltId(primaryId, m.type, settings.rpdbKey, settings.tmdbKey);
+      }
+      const altId = altIdCache.get(primaryId) ?? undefined;
       return [
         ...new Set([
-          animeImdb ? rpdbPoster(settings.rpdbKey, animeImdb, m.poster) : undefined,
-          rpdbPoster(settings.rpdbKey, m.id, m.poster),
+          rpdbPoster(settings.rpdbKey, primaryId, m.poster, altId, mediaType),
           m.poster,
           metahubPoster(m.id),
         ]),
@@ -497,7 +533,7 @@ export function useNativeCards() {
         inList: watchlistHas(m.id),
       }),
     };
-  }, [settings.rpdbKey, settings.posterBaseUrl, settings.showCardBadges, settings.showImdbBadge, watchedVer, watchlistVer, animeVer]);
+  }, [settings.rpdbKey, settings.posterBaseUrl, settings.tmdbKey, settings.showCardBadges, settings.showImdbBadge, watchedVer, watchlistVer, animeVer]);
 }
 
 /** Labels every screen uses, in the app's language. */

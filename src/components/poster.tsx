@@ -40,7 +40,7 @@ export function usePosterChain(
   const candidates = useMemo(() => {
     const out: string[] = [];
     const seen = new Set<string>();
-    for (const u of [rpdbPoster(rpdbKey, metaId, metaPoster, altId), metaPoster]) {
+    for (const u of [rpdbPoster(rpdbKey, metaId, metaPoster, altId, type), metaPoster]) {
       if (u && !seen.has(u)) {
         seen.add(u);
         out.push(u);

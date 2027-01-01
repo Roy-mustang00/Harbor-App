@@ -92,10 +92,14 @@ export function rpdbPoster(
   metaId: string,
   fallback?: string,
   altId?: string,
+  mediaType?: "movie" | "series",
 ): string | undefined {
   const parsed = parseMetaId(metaId);
   if (!parsed) return fallback;
-  const id = mergeAlt(parsed, altId);
+  const merged = mergeAlt(parsed, altId);
+  // A bare IMDb id carries no type (parseMetaId guesses "movie"); the caller's known
+  // type wins so {type} asks poster services for the series variant of a series.
+  const id = mediaType ? { ...merged, mediaType } : merged;
 
   if (posterBase.includes("{")) {
     return fillTemplate(posterBase, id) ?? fallback;
