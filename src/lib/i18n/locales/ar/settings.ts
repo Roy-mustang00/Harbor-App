@@ -396,6 +396,8 @@ const settings: Record<string, string> = {
     "Nuvio يحدّ من الطلبات حالياً. انتظر بضع دقائق ثم زامن من جديد — المحاولة الآن تطيل الحد فقط.",
   "Your Nuvio session expired. Sign out and sign in again to keep syncing.":
     "انتهت جلسة Nuvio. سجّل الخروج ثم الدخول من جديد لمتابعة المزامنة.",
+  "Stability: corrupt settings no longer wipe everything or loop-crash, backup restore validates and rolls back on failure, background errors show as a small notice instead of covering the screen, the player no longer restarts itself after a network drop if you paused, huge addon images cannot crash the app, Arabic rows load their second page, and downloads handle delete-and-redownload and Wi-Fi waiting safely.":
+    "الاستقرار: الإعدادات التالفة لم تعد تمسح كل شيء أو تعلّق التطبيق، واستعادة النسخة الاحتياطية تتحقق وترجع كما كانت عند الفشل، والأخطاء الخلفية تظهر كتنبيه صغير بدل تغطية الشاشة، والمشغل لا يعيد التشغيل من نفسه بعد انقطاع الشبكة إذا أوقفته، والصور الضخمة من الإضافات لا تطيّح التطبيق، والصفوف العربية تحمّل صفحتها الثانية، والتنزيلات تتعامل بأمان مع الحذف وإعادة التنزيل وانتظار الواي فاي.",
   "Data protection: Nuvio sync can no longer delete addons whose host is temporarily down, sync state is bound to your account, backups no longer carry Nuvio tokens, and rate limits are respected instead of retried.":
     "حماية البيانات: مزامنة Nuvio لم تعد تحذف إضافات توقف مضيفها مؤقتاً، وحالة المزامنة مربوطة بحسابك، والنسخ الاحتياطية لم تعد تحمل رموز Nuvio، وحدود المعدل تُحترم بدل إعادة المحاولة.",
   "Installed and synced to Nuvio — too large for your Stremio account":
