@@ -17,6 +17,8 @@ class HomeModel(
     val colors: HomeColors,
     val labels: Map<String, String>,
     val hero: List<HomeSlide>,
+    /** The hero is coming but its data hasn't landed: reserve its space (no layout jump). */
+    val heroPending: Boolean = false,
     /** Continue Watching first (kind "cw") when there is anything in it, then the catalog rows. */
     val rows: List<HomeRow>,
     /** Continue Watching when it is empty: its title and the text in its box. */
@@ -82,6 +84,7 @@ class HomeModel(
                 top = o.optInt("top", 0),
                 colors = HomeColors.parse(o.optJSONObject("colors")),
                 labels = labels,
+                heroPending = o.optBoolean("heroPending", false),
                 hero = o.optJSONArray("hero").objects().map { s ->
                     HomeSlide(
                         title = s.str("title") ?: "",

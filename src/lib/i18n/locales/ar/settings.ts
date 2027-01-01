@@ -396,6 +396,8 @@ const settings: Record<string, string> = {
     "Nuvio يحدّ من الطلبات حالياً. انتظر بضع دقائق ثم زامن من جديد — المحاولة الآن تطيل الحد فقط.",
   "Your Nuvio session expired. Sign out and sign in again to keep syncing.":
     "انتهت جلسة Nuvio. سجّل الخروج ثم الدخول من جديد لمتابعة المزامنة.",
+  "Fixes from your video: Top 10 numbers back to the 1.2.7 look, the home screen no longer flashes purple or jumps while loading, and the profile picker opens properly over the home screen.":
+      "إصلاحات من الفيديو: أرقام Top 10 رجعت لشكل 1.2.7، والرئيسية ما عادت تومض بنفسجي أو تقفز أثناء التحميل، ومنتقي البروفايل يفتح صح فوق الرئيسية.",
   "Posters and Top 10: custom poster services now work on the phone home screen and for anime in Top 10, poster requests use the right movie/series type, hiding Top 10 no longer swallows the first row, rankings stay true when the hero borrows a title, narrow numerals like 1 and 7 show their heads, and a failed anime lookup retries instead of sticking for a month.":
     "البوسترات وTop 10: خدمات البوسترات المخصصة تشتغل الآن على الشاشة الرئيسية في الجوال وللأنمي في Top 10، وطلبات البوستر تستخدم نوع الفيلم/المسلسل الصحيح، وإخفاء Top 10 لم يعد يبتلع الصف الأول، والترتيب يبقى حقيقياً عندما يستعير الهيرو عنواناً، والأرقام الضيقة مثل 1 و7 تظهر رؤوسها، وفشل بحث الأنمي يُعاد بدل أن يعلق شهراً.",
   "Stability: corrupt settings no longer wipe everything or loop-crash, backup restore validates and rolls back on failure, background errors show as a small notice instead of covering the screen, the player no longer restarts itself after a network drop if you paused, huge addon images cannot crash the app, Arabic rows load their second page, and downloads handle delete-and-redownload and Wi-Fi waiting safely.":

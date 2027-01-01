@@ -1,7 +1,7 @@
 // Android app: Home drawn natively (see src/views/native/native-screens.ts). The page still
 // decides what Home shows (addons, TMDB, Trakt, the row order and hidden rows…) and handles every
 // tap; the shell only draws it.
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Meta } from "@/lib/cinemeta";
 import type { Slide } from "@/components/hero-carousel";
 import type { HomeRowCustomization } from "@/lib/home-customization";
@@ -88,6 +88,13 @@ export function useNativeHome(input: NativeHomeInput): boolean {
     cw: [],
     rows: new Map(),
   });
+  // The hero's data lands after the cached rows: until it does (or a few seconds pass with
+  // none coming), the native screen reserves the hero's space so rows don't jump down.
+  const [heroWaitOver, setHeroWaitOver] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setHeroWaitOver(true), 8000);
+    return () => window.clearTimeout(id);
+  }, []);
   const editing = input.editMode;
   const custom = input.editor.custom;
   const orderKeys = input.editor.orderKeys;
@@ -163,6 +170,7 @@ export function useNativeHome(input: NativeHomeInput): boolean {
       labels: { ...nativeLabels(t, t("Customize home")), ...editLabels(t) },
       edit: editing,
       addSource: editing,
+      heroPending: heroOn && hero.length === 0 && !heroWaitOver,
       hero: input.heroSlides
         .slice(0, hero.length)
         .map((s) => cards.hero(s.meta, t("#{position} in {label} Today", { position: s.rank.position, label: t(s.rank.label) }))),
@@ -179,7 +187,7 @@ export function useNativeHome(input: NativeHomeInput): boolean {
       customize: true,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inUse, input.t, input.heroSlides, input.showHero, input.cwItems, input.signedIn, input.top10, input.top10Title, input.rows, input.resetTick, cards, input.servicesRow?.cards, input.collectionsRow?.cards, editing, custom, orderKeys]);
+  }, [inUse, input.t, input.heroSlides, input.showHero, input.cwItems, input.signedIn, input.top10, input.top10Title, input.rows, input.resetTick, cards, input.servicesRow?.cards, input.collectionsRow?.cards, editing, custom, orderKeys, heroWaitOver]);
 
   const latest = useRef(input);
   latest.current = input;

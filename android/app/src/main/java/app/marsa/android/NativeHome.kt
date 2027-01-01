@@ -514,6 +514,7 @@ class NativeHome(
             if (m.match != null) out.add(Section(T_MATCH, -16))
             if (m.search != null) out.add(Section(T_SEARCH, -8))
             if (m.hero.isNotEmpty()) out.add(Section(T_HERO, -1))
+            else if (m.heroPending) out.add(Section(T_HERO_PENDING, -1))
             if (m.showCustomize || m.edit) out.add(Section(T_TOOLS, -2))
             else if (m.hero.isNotEmpty()) out.add(Section(T_GAP, -5))
             m.chips.forEachIndexed { i, _ -> out.add(Section(T_CHIPS, -100L - i, chipsIndex = i)) }
@@ -662,6 +663,7 @@ class NativeHome(
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder = when (viewType) {
             T_HERO -> HeroHolder()
+            T_HERO_PENDING -> SpacerHolder(heroHeight())
             T_TOOLS -> ToolsHolder()
             T_CW_EMPTY, T_EMPTY -> CwEmptyHolder()
             T_HEADER -> HeaderHolder()
@@ -7124,26 +7126,14 @@ class NativeHome(
                 // the poster instead so poster + strip + stroke still equals the cell.
                 var bounds = Rect()
                 var visibleStrip = 0
-                var numeralShift = 0f
                 repeat(if (fixedWidth > 0) 3 else 1) {
-                    val targetH = h * if (ten) 0.78f else 0.88f
-                    val scaleX = if (ten) 0.65f else 0.90f
-                    bounds = rankNumber.setRank(txt, targetH, scaleX, stroke.toFloat())
-                    if (ten) {
-                        visibleStrip = (bounds.width() * 0.85f).toInt()
-                        numeralShift = 0f
-                    } else {
-                        // Constant cell: the strip is sized from a wide digit ("8"), so every
-                        // single-digit cell is the same width and posters stay aligned. A
-                        // narrow digit ("1", "7") reveals max(ratio x ink, ink - fixed overlap)
-                        // by shifting toward the poster, not by widening its cell — a pure
-                        // ratio hid the flag of "1" behind the poster.
-                        val refW = rankNumber.setRank("8", targetH, scaleX, stroke.toFloat()).width()
-                        bounds = rankNumber.setRank(txt, targetH, scaleX, stroke.toFloat())
-                        visibleStrip = (refW * 0.72f).toInt()
-                        val needed = maxOf(bounds.width() * 0.72f, bounds.width() - dp(6).toFloat())
-                        numeralShift = visibleStrip - needed
-                    }
+                    bounds = rankNumber.setRank(
+                        txt,
+                        targetH = h * if (ten) 0.78f else 0.88f,
+                        scaleX = if (ten) 0.65f else 0.90f,
+                        strokePx = stroke.toFloat(),
+                    )
+                    visibleStrip = (bounds.width() * if (ten) 0.85f else 0.72f).toInt()
                     if (fixedWidth > 0) {
                         posterW = (w - visibleStrip - stroke).coerceAtLeast(dp(40))
                         h = posterW * 3 / 2
@@ -7167,7 +7157,6 @@ class NativeHome(
                 nlp.leftMargin = 0
                 nlp.bottomMargin = 0
                 rankNumber.layoutParams = nlp
-                rankNumber.translationX = numeralShift
                 rankNumber.visibility = if (txt.isEmpty()) View.GONE else View.VISIBLE
             }
             val lp = box.layoutParams as LinearLayout.LayoutParams
@@ -7900,6 +7889,7 @@ class NativeHome(
         private const val T_ROW = 4
         private const val T_END = 5
         private const val T_GAP = 6
+        private const val T_HERO_PENDING = 90
         private const val T_HEADER = 7
         private const val T_CHIPS = 8
         private const val T_EMPTY = 9

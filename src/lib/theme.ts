@@ -528,7 +528,11 @@ function resolveTokens(theme: ThemeSettings): Record<string, string> {
 
 export function applyTheme(theme: ThemeSettings): void {
   const root = document.documentElement;
-  for (const [k, v] of Object.entries(resolveTokens(theme))) {
+  const tokens = resolveTokens(theme);
+  // index.html paints the boot splash before this runs: remember the canvas so the next
+  // launch's first frame is the user's theme colour, not the default purple.
+  try { localStorage.setItem("harbor.bootCanvas", tokens["--color-canvas"] ?? ""); } catch {}
+  for (const [k, v] of Object.entries(tokens)) {
     root.style.setProperty(k, v);
   }
   // Phone, default theme: its faint text (oklch 0.50, 3.1:1 on the canvas) is used for labels

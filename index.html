@@ -108,6 +108,12 @@
     <script>
       (function () {
         try {
+          var bootCanvas = localStorage.getItem('harbor.bootCanvas');
+          if (bootCanvas) {
+            var bs = document.createElement('style');
+            bs.textContent = 'html,body,#root,#harbor-boot{background:' + bootCanvas + ' !important}';
+            document.head.appendChild(bs);
+          }
           var p = new URLSearchParams(window.location.search);
           if (p.get('harbor-modal') === '1') {
             var s = document.createElement('style');

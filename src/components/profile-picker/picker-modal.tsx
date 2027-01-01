@@ -22,7 +22,7 @@ export function ProfilePickerModal() {
   const goList = () => setPickerView({ kind: "list" });
 
   return createPortal(
-    <div className="fixed inset-0 z-[195] flex items-center justify-center bg-black/85 backdrop-blur-2xl animate-in fade-in duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
+    <div role="dialog" aria-modal="true" className="fixed inset-0 z-[195] flex items-center justify-center bg-black/85 backdrop-blur-2xl animate-in fade-in duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
       {hasActive && (
         <button
           type="button"
