@@ -26,6 +26,8 @@ Roy chose this over a Cloudflare Computer spike on 2027-01-02.
 - [ ] Device-login transient-error UI (poll failure shows no message).
 - [ ] FLAG_SECURE "يتأكد": confirm screenshot blocking only happens on password/PIN screens.
 - [ ] Anime posters via `{anyId}`: Roy's confirmation still pending.
+- [ ] `transportUrl` exact-match comparison (`organize/page.tsx:69-70`): trailing slash, letter case, or a `manifest.json` suffix difference may make the same addon look duplicate / "on this device" only. Normalize URLs before comparing.
+- [ ] Nuvio sync error messages: shrink-guard abort, push failure, and account-changed abort all surface as one unified generic message. Give each case its own clear message so the real cause is visible.
 
 ## Decisions log
 
